@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:morse_session/morse_session.dart';
@@ -12,11 +13,11 @@ final class IoDocumentFs implements DocumentFs {
 
   @override
   Future<String?> readText(String path) async {
-    final file = File(path);
-    if (!await file.exists()) {
+    try {
+      return utf8.decode(await File(path).readAsBytes());
+    } on PathNotFoundException {
       return null;
     }
-    return file.readAsString();
   }
 
   @override

@@ -110,6 +110,15 @@ class WorkbenchController extends ChangeNotifier {
           if (_disposed) throw StateError('workbench closed');
         },
       );
+    } on RecordingRollbackFailure {
+      // The working path may now refer to the replacement. Drop its stale
+      // selection and waveform rather than showing it as the old recording.
+      if (_reader == null) {
+        _name = null;
+        _waveform = null;
+        _result = null;
+      }
+      rethrow;
     } on Object {
       if (!_disposed && previous != null && _reader == null) {
         try {
