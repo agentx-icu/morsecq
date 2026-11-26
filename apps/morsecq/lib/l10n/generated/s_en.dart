@@ -3639,4 +3639,7 @@ class SEn extends S {
 
   @override
   String get learnPlanCourseEvidence => 'Practice and course mastery are recorded separately. Finishing a plan does not by itself pass a lesson.';
+
+  @override
+  String get localWriteRetry => 'Couldn\'t save your changes. Check local storage and try again.';
 }

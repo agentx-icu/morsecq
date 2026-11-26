@@ -3640,4 +3640,7 @@ class SEs extends S {
 
   @override
   String get learnPlanCourseEvidence => 'La práctica y el dominio del curso se registran por separado. Completar un plan no equivale a superar una lección.';
+
+  @override
+  String get localWriteRetry => 'No se pudieron guardar los cambios. Revisa el almacenamiento local y vuelve a intentarlo.';
 }

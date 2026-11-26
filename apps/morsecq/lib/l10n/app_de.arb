@@ -1081,5 +1081,6 @@
   "thirdPartyShareText": "MorseCQ gibt keine personenbezogenen Daten an Dritte weiter. Die App nutzt Flutter und Plugins für Audio, Dateiauswahl, Teilen. Das Betriebssystem verarbeitet die von dir ausgewählten Dateien. Die App enthält keine Werbe- oder Analyse-SDKs.",
   "permissionListText": "Mikrofon (RECORD_AUDIO)\nFür die Live-Dekodierung von Morsezeichen auf der Seite „Mithören“. Die Audiodaten werden auf deinem Gerät verarbeitet und nicht hochgeladen. MorseCQ fordert keine weiteren sensiblen Berechtigungen an.",
   "learnPlanPracticeOnly": "Du hast die heutige Übung abgeschlossen. Für diesen Plan wurden keine Empfangsergebnisse zu einzelnen Zeichen erfasst.",
-  "learnPlanCourseEvidence": "Übung und Kursbeherrschung werden getrennt erfasst. Ein abgeschlossener Plan bedeutet noch keine bestandene Lektion."
+  "learnPlanCourseEvidence": "Übung und Kursbeherrschung werden getrennt erfasst. Ein abgeschlossener Plan bedeutet noch keine bestandene Lektion.",
+  "localWriteRetry": "Die Änderungen konnten nicht gespeichert werden. Prüfe den lokalen Speicher und versuche es erneut."
 }

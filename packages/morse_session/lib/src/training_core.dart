@@ -7,11 +7,11 @@ import 'package:morse_trainer/morse_trainer.dart';
 
 import 'drill_catalog.dart';
 import 'exercise_outcome.dart';
-import 'send_session.dart';
 import 'training_settings.dart';
 import 'training_doc_store.dart';
 import 'training_load.dart';
 import 'training_settings_store.dart';
+import 'training_write_queue.dart';
 
 /// Learner state for the Learn tab: loads progress and settings, exposes the
 /// Koch position, SRS due list and streak, starts sessions and records their
@@ -54,8 +54,7 @@ abstract base class TrainingCore {
   bool _disposed = false;
   bool _closing = false;
   Object? _loadError;
-  Future<void> _writes = Future<void>.value();
-  final Map<Object, (Object, StackTrace)> _writeErrors = {};
+  final _writeQueue = TrainingWriteQueue();
 
   bool get isLoaded => _loaded;
 
@@ -105,6 +104,7 @@ abstract base class TrainingCore {
   }
 
   Future<void> updateSettings(TrainingSettings settings) async {
+    if (_writeQueue.publicationPending) await _writeQueue.waitForPublication();
     _ensureActive();
     if (settings == _settings) {
       return;
@@ -114,7 +114,7 @@ abstract base class TrainingCore {
         settings.trainer.farnsworthWpm != _settings.trainer.farnsworthWpm;
     _settings = settings;
     if (speedChanged) _markPlanStale();
-    final save = _persist(_settingsStore, () async {
+    final save = _writeQueue.add(_settingsStore, () async {
       await _settingsStore.save(settings);
       _savedSettings = settings;
     });
@@ -131,53 +131,84 @@ abstract base class TrainingCore {
   }
 
   Future<void> setDailyGoal(int chars) =>
-      _commit(_progress.copyWith(dailyGoalChars: chars));
+      commitProgress((p) => p.copyWith(dailyGoalChars: chars));
 
   /// Records that the guided first lesson was finished.
   Future<void> markFirstLessonDone() =>
-      _commit(_progress.withFirstLessonDone(_now()));
+      commitProgress((p) => p.withFirstLessonDone(_now()));
 
   /// Jumps to [lesson] (clamped); for the lesson picker.
-  Future<void> setLesson(int lesson) {
+  Future<void> setLesson(int lesson) => commitProgress((progress) {
     final clamped = course.clampLesson(lesson);
-    var next = _progress.withLesson(clamped);
+    final next = progress.withLesson(clamped);
     final plan = next.dailyPlan;
-    if (clamped != _progress.currentLesson && plan != null) {
-      next = next.copyWith(dailyPlan: plan.markPendingStale());
-    }
-    return _commit(next);
-  }
+    return clamped != progress.currentLesson && plan != null
+        ? next.copyWith(dailyPlan: plan.markPendingStale())
+        : next;
+  });
 
   /// Commits [update] of the current progress (plans, advice keys).
   Future<void> commitProgress(
     TrainerProgress Function(TrainerProgress progress) update,
-  ) => _commit(update(_progress));
+  ) async {
+    if (_writeQueue.publicationPending) await _writeQueue.waitForPublication();
+    await _commit(update(_progress));
+  }
+
+  /// Freezes a plan step and publishes it once the write succeeds.
+  Future<DailyPlan> commitPlanStart(DailyPlan Function() start) async {
+    if (_writeQueue.publicationPending) await _writeQueue.waitForPublication();
+    _ensureActive();
+    final plan = start();
+    final next = _progress.withDailyPlan(plan);
+    await _writeQueue.saveAndPublish(
+      _progressStore,
+      () => _progressStore.save(next),
+      () {
+        _progress = next;
+        if (!_disposed) notifyListeners();
+      },
+    );
+    return plan;
+  }
 
   Future<void> resetProgress() async {
+    if (_writeQueue.publicationPending) await _writeQueue.waitForPublication();
     _ensureActive();
     _progress = TrainerProgress();
-    final clear = _persist(_progressStore, _progressStore.clear);
+    final clear = _writeQueue.add(_progressStore, _progressStore.clear);
     notifyListeners();
     await clear;
   }
 
   /// Reads a training document (drafts, materials, details).
   Future<Map<String, Object?>?> readDoc(String name) async {
-    await _writes;
+    await _writeQueue.settled;
     return _docs.read(name);
   }
 
   /// Writes a document in order with every other training write, so
   /// [flush] covers it.
-  Future<void> writeDoc(String name, Map<String, Object?> json) {
+  Future<void> writeDoc(
+    String name,
+    Map<String, Object?> json, {
+    bool retryOnFlush = false,
+  }) {
     _ensureActiveOrInTxn();
-    // Another document's successful save cannot resolve this one's failure.
-    return _persist((_docs, name), () => _docs.write(name, json));
+    return _writeQueue.add(
+      (_docs, name),
+      () => _docs.write(name, json),
+      retryOnFlush: retryOnFlush,
+    );
   }
 
-  Future<void> deleteDoc(String name) {
+  Future<void> deleteDoc(String name, {bool retryOnFlush = false}) {
     _ensureActiveOrInTxn();
-    return _persist((_docs, name), () => _docs.delete(name));
+    return _writeQueue.add(
+      (_docs, name),
+      () => _docs.delete(name),
+      retryOnFlush: retryOnFlush,
+    );
   }
 
   Future<void> _docTxn = Future<void>.value();
@@ -197,17 +228,18 @@ abstract base class TrainingCore {
   }
 
   Future<List<String>> docNames() async {
-    await _writes;
+    await _writeQueue.settled;
     return _docs.names();
   }
 
   /// Durability barrier used before backgrounding, backup or replacement.
   Future<void> flush() async {
     await _settle();
-    if (_writeErrors.isNotEmpty) {
-      final (error, stack) = _writeErrors.values.first;
-      Error.throwWithStackTrace(error, stack);
+    if (!_closing && !_disposed) {
+      await _writeQueue.retryFailures();
+      await _settle();
     }
+    _writeQueue.throwIfFailed();
   }
 
   /// Refuses new operations, waits for every accepted one and disposes.
@@ -224,8 +256,9 @@ abstract base class TrainingCore {
     Future<void> txn, writes;
     do {
       await (txn = _docTxn);
-      await (writes = _writes);
-    } while (!identical(txn, _docTxn) || !identical(writes, _writes));
+      await (writes = _writeQueue.settled);
+    } while (!identical(txn, _docTxn) ||
+        !identical(writes, _writeQueue.settled));
   }
 
   /// Tells the host's listeners that learner state changed: the app's
@@ -337,6 +370,7 @@ abstract base class TrainingCore {
     MistakeNotebook? mistakeNotebook,
     bool completesFirstLesson = false,
   }) async {
+    if (_writeQueue.publicationPending) await _writeQueue.waitForPublication();
     final (next, outcome) = applyExercise(
       _progress,
       course: course,
@@ -362,9 +396,9 @@ abstract base class TrainingCore {
     );
     if (outcome.duplicate) {
       // Already credited in memory; "saved" only when it is on disk too.
-      await _writes;
+      await _writeQueue.settled;
       if (!_progress.hasCommitted(id)) return outcome.withSaved(false);
-      if (!_writeErrors.containsKey(_progressStore)) {
+      if (!_writeQueue.failed(_progressStore)) {
         return outcome.withSaved(true);
       }
       final saved = !_closing && !_disposed && await retryProgressSave();
@@ -384,46 +418,24 @@ abstract base class TrainingCore {
     _progress = _progress.copyWith(dailyPlan: plan.markPendingStale());
     final next = _progress;
     unawaited(
-      _persist(
-        _progressStore,
-        () => _progressStore.save(next),
-      ).then((_) {}, onError: (Object _) {}),
+      _writeQueue
+          .add(_progressStore, () => _progressStore.save(next))
+          .then((_) {}, onError: (Object _) {}),
     );
-  }
-
-  /// Credits a finished send session to history, streak and the daily goal.
-  ///
-  /// Sending accuracy is a different skill from copying, so the per-symbol
-  /// receive statistics, SRS boxes and confusion matrix are left untouched;
-  /// only the history entry (and the streak derived from it) is added.
-  Future<SendOutcome> recordSendSession(
-    SendSession session, {
-    String? detailRef,
-  }) async {
-    final score = session.scoreForHistory();
-    final outcome = await recordExercise(
-      score: score,
-      id: session.id,
-      source: ExerciseSource.send,
-      assistance: const <Assistance>{},
-      answered: session.hasInput,
-      lesson: session.lesson,
-      timing: session.nominalTiming,
-      active: session.activeElapsed,
-      planStepId: session.planStepId,
-      detailRef: detailRef,
-    );
-    return SendOutcome(score: score, saved: outcome.saved);
   }
 
   /// Writes the current in-memory progress again after a failed save. Never
   /// re-applies a session, so retrying cannot credit one twice. Returns
   /// whether the write succeeded.
   Future<bool> retryProgressSave() async {
+    if (_writeQueue.publicationPending) await _writeQueue.waitForPublication();
     _ensureActive();
     final progress = _progress;
     try {
-      await _persist(_progressStore, () => _progressStore.save(progress));
+      await _writeQueue.add(
+        _progressStore,
+        () => _progressStore.save(progress),
+      );
       return true;
     } on Object {
       return false;
@@ -458,7 +470,10 @@ abstract base class TrainingCore {
     _progress = next;
     // Enqueue before notification: a listener can reset or record another
     // session synchronously, and that later operation must stay later.
-    final save = _persist(_progressStore, () => _progressStore.save(next));
+    final save = _writeQueue.add(
+      _progressStore,
+      () => _progressStore.save(next),
+    );
     notifyListeners();
     await save;
   }
@@ -472,18 +487,5 @@ abstract base class TrainingCore {
 
   void _ensureActive() {
     if (_disposed || _closing) throw StateError('training controller disposed');
-  }
-
-  Future<void> _persist(Object store, Future<void> Function() operation) {
-    final result = _writes.then((_) => operation());
-    _writes = result.then<void>(
-      (_) {
-        _writeErrors.remove(store);
-      },
-      onError: (Object error, StackTrace stack) {
-        _writeErrors[store] = (error, stack);
-      },
-    );
-    return result;
   }
 }

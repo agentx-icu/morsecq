@@ -13,6 +13,8 @@ class FirstLessonTrialView extends StatelessWidget {
     required this.round,
     required this.choices,
     required this.ready,
+    required this.canAnswer,
+    required this.audioFailed,
     required this.recording,
     required this.beginnerPace,
     required this.onAnswer,
@@ -26,6 +28,8 @@ class FirstLessonTrialView extends StatelessWidget {
   final ReceiveRound? round;
   final List<String> choices;
   final bool ready;
+  final bool canAnswer;
+  final bool audioFailed;
   final bool recording;
   final bool beginnerPace;
   final ValueChanged<String> onAnswer;
@@ -57,13 +61,18 @@ class FirstLessonTrialView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (answered == null) ...[
-          TrialButtons(choices: choices, enabled: ready, onAnswer: onAnswer),
+          if (audioFailed) Text(s.comprehensionAudioFailed),
+          TrialButtons(
+            choices: choices,
+            enabled: canAnswer,
+            onAnswer: onAnswer,
+          ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const ValueKey('trial-replay'),
-            onPressed: ready ? onReplay : null,
+            onPressed: (ready || audioFailed) ? onReplay : null,
             icon: const Icon(Icons.replay),
-            label: Text(s.learnReplay),
+            label: Text(audioFailed ? s.actionRetry : s.learnReplay),
           ),
         ] else ...[
           Text(

@@ -9,6 +9,11 @@ extension _QsoScreenView on _QsoScreenState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (_draftSaveFailed)
+          TextButton(
+            onPressed: () => unawaited(_saveDraft()),
+            child: Text(s.localWriteRetry),
+          ),
         Text(QsoLabels.task(s, _session), style: theme.textTheme.titleMedium),
         Text(
           s.learnQsoSpeed(_session.effectiveWpm.round()),

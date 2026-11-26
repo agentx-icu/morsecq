@@ -3641,4 +3641,7 @@ class SFr extends S {
 
   @override
   String get learnPlanCourseEvidence => 'La pratique et la maîtrise du cours sont enregistrées séparément. Terminer un programme ne suffit pas à réussir une leçon.';
+
+  @override
+  String get localWriteRetry => 'Impossible d’enregistrer vos modifications. Vérifiez le stockage local et réessayez.';
 }

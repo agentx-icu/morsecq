@@ -3618,4 +3618,7 @@ class SJa extends S {
 
   @override
   String get learnPlanCourseEvidence => '練習とコースの習得は別々に記録されます。プランの完了だけではレッスン合格にはなりません。';
+
+  @override
+  String get localWriteRetry => '変更を保存できませんでした。端末のストレージを確認して、もう一度お試しください。';
 }

@@ -1081,5 +1081,6 @@
   "thirdPartyShareText": "MorseCQ 不與第三方共享個人資訊。它使用 Flutter 框架以及用於音訊、檔案選擇、分享的常規外掛。你主動選擇的檔案由作業系統處理。應用程式不含廣告或分析 SDK。",
   "permissionListText": "麥克風（RECORD_AUDIO）\n僅在「收聽」頁進行即時電碼解碼時使用。音訊在本機處理，不會上傳。MorseCQ 不申請其他敏感權限。",
   "learnPlanPracticeOnly": "你完成了今天的練習。本計畫沒有記錄逐字元抄收成績。",
-  "learnPlanCourseEvidence": "練習與課程掌握分別記錄。完成計畫本身不代表通過課程挑戰。"
+  "learnPlanCourseEvidence": "練習與課程掌握分別記錄。完成計畫本身不代表通過課程挑戰。",
+  "localWriteRetry": "無法儲存變更。請檢查本機儲存空間後再試一次。"
 }

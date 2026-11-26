@@ -3618,4 +3618,7 @@ class SKo extends S {
 
   @override
   String get learnPlanCourseEvidence => '연습과 과정 숙련도는 별도로 기록됩니다. 계획 완료만으로 수업을 통과하지는 않습니다.';
+
+  @override
+  String get localWriteRetry => '변경 사항을 저장할 수 없습니다. 기기의 저장 공간을 확인한 후 다시 시도하세요.';
 }

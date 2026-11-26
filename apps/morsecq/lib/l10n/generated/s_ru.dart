@@ -3687,4 +3687,7 @@ class SRu extends S {
 
   @override
   String get learnPlanCourseEvidence => 'Практика и освоение курса учитываются отдельно. Завершение плана само по себе не означает прохождения урока.';
+
+  @override
+  String get localWriteRetry => 'Не удалось сохранить изменения. Проверьте локальное хранилище и повторите попытку.';
 }

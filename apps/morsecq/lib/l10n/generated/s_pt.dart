@@ -3641,4 +3641,7 @@ class SPt extends S {
 
   @override
   String get learnPlanCourseEvidence => 'A prática e o domínio do curso são registados separadamente. Concluir um plano não significa, por si só, passar uma lição.';
+
+  @override
+  String get localWriteRetry => 'Não foi possível guardar as alterações. Verifique o armazenamento local e tente novamente.';
 }

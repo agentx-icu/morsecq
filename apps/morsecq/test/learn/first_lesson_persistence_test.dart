@@ -53,11 +53,12 @@ Future<void> _finishFirstLesson(WidgetTester tester, TrainerStore store) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final trials = controller.startOnboardingSession();
+  final playback = FakeLearnPlaybackFactory();
   await tester.pumpWidget(
     l10nApp(
       home: FirstLessonScreen(
         controller: controller,
-        playback: FakeLearnPlaybackFactory(),
+        playback: playback,
         trialSession: trials,
       ),
     ),
@@ -67,6 +68,8 @@ Future<void> _finishFirstLesson(WidgetTester tester, TrainerStore store) async {
   await _tap(tester, 'first-lesson-continue-worked');
   await _tap(tester, 'first-lesson-continue-trials');
   for (var i = 0; i < 6; i++) {
+    playback.clock.advance(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
     await _tap(tester, 'trial-${trials.currentDrill.text}');
     await _tap(tester, 'trial-next');
   }

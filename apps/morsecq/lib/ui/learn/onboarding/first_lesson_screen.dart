@@ -56,6 +56,9 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   int _generation = 0;
   String? _playingId;
   bool _heardNothing = false;
+  bool _audioFailed = false;
+  bool _playingTrial = false;
+  bool _trialHeard = false;
   final Set<String> _revealed = <String>{};
   late final ReceiveSession _trials;
   ReceiveRound? _lastRound;
@@ -97,7 +100,15 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
       old.player.stop();
       await old.dispose();
     }
-    final created = await widget.playback.create(_c.settings);
+    final LearnPlayback created;
+    try {
+      created = await widget.playback.create(_c.settings);
+    } on Object {
+      if (mounted && generation == _generation) {
+        setState(() => _audioFailed = true);
+      }
+      return;
+    }
     if (!mounted || generation != _generation) {
       await created.dispose();
       return;
@@ -107,23 +118,36 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
         setState(() {
           if (event is PlayerCompleted && _playingId != null) {
             _revealed.add(_playingId!);
+            if (_playingTrial) _trialHeard = true;
           }
+          if (event is PlayerStopped && event.error != null) {
+            _audioFailed = true;
+          }
+          _playingTrial = false;
           _playingId = null;
         });
       }
     });
-    setState(() => _playback = created);
+    setState(() {
+      _playback = created;
+      _audioFailed = false;
+    });
   }
 
   MorseTiming get _timing => _step == _Step.trials || _step == _Step.next
       ? _trials.timing
       : _c.trainerSettings.toTiming();
 
-  void _play(String id, List<MorseElement> elements) {
+  void _play(String id, List<MorseElement> elements, {bool trial = false}) {
     final p = _playback;
     if (p == null) return;
     p.player.stop();
-    setState(() => _playingId = id);
+    setState(() {
+      _playingId = id;
+      _playingTrial = trial;
+      if (trial) _trialHeard = false;
+      _audioFailed = false;
+    });
     p.player.play(elements);
   }
 
@@ -191,16 +215,22 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     }
   }
 
-  void _playTrial() => _playText(_trials.currentDrill.text);
-
-  /// Replaying is encouraged here; the session records it honestly.
-  void _replayTrial() {
-    _trials.markReplay();
-    _playTrial();
+  void _playTrial() {
+    final text = _trials.currentDrill.text;
+    _play(text, MorseEncoder.encode(text, _timing), trial: true);
   }
 
+  /// A retry after interrupted or failed playback is the first audible attempt.
+  Future<void> _replayTrial() async {
+    if (_trialHeard) _trials.markReplay();
+    if (_audioFailed || _playback == null) await _createPlayback();
+    if (mounted && _step == _Step.trials && _lastRound == null) _playTrial();
+  }
+
+  bool get _canAnswer => _trialHeard && !_audioFailed && !_changingPace;
+
   void _answer(String answer) {
-    if (_trials.isFinished || _lastRound != null || _changingPace) return;
+    if (_trials.isFinished || _lastRound != null || !_canAnswer) return;
     _playback?.player.stop();
     final round = _trials.submit(answer);
     setState(() {
@@ -293,7 +323,12 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
       children: <Widget>[
         FilledButton.tonalIcon(
           key: const ValueKey('first-lesson-play'),
-          onPressed: _playback == null ? null : () => _playText(probe),
+          onPressed: _playback == null && !_audioFailed
+              ? null
+              : () async {
+                  if (_audioFailed) await _createPlayback();
+                  if (mounted) _playText(probe);
+                },
           icon: Icon(_playingId == probe ? Icons.volume_up : Icons.play_arrow),
           label: Text(
             _heardNothing ? s.firstLessonPlayAgain : s.firstLessonPlay,
@@ -301,7 +336,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
         ),
         const SizedBox(height: 16),
-        if (_heardNothing) ...<Widget>[
+        if (_heardNothing || _audioFailed) ...<Widget>[
           NoSoundCard(
             flash: _c.settings.flashEnabled,
             haptic: _c.settings.hapticEnabled,
@@ -414,10 +449,12 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     round: _lastRound,
     choices: _pair,
     ready: _playback != null && !_changingPace,
+    canAnswer: _canAnswer,
+    audioFailed: _audioFailed,
     recording: _recording,
     beginnerPace: _beginnerPace,
     onAnswer: _answer,
-    onReplay: _replayTrial,
+    onReplay: () => unawaited(_replayTrial()),
     onCompare: _playText,
     onNext: () => unawaited(_nextTrial()),
     onPace: (v) => unawaited(_setBeginnerPace(v)),

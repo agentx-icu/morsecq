@@ -284,6 +284,8 @@ class MorsecqApp extends StatelessWidget {
             // onGenerateTitle supersedes `title`; the window/task title is
             // the (untranslated) product name from the ARB.
             onGenerateTitle: (context) => S.of(context).appName,
+            scaffoldMessengerKey: context
+                .read<GlobalKey<ScaffoldMessengerState>>(),
             localizationsDelegates: S.localizationsDelegates,
             supportedLocales: S.supportedLocales,
             locale: locale,

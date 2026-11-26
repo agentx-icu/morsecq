@@ -1081,5 +1081,6 @@
   "thirdPartyShareText": "MorseCQ no comparte datos personales con terceros. Usa Flutter y complementos de audio, selección de archivos, uso compartido. El sistema operativo gestiona los archivos que eliges. La aplicación no incluye SDK de publicidad ni de análisis.",
   "permissionListText": "Micrófono (RECORD_AUDIO)\nSe usa para descodificar código morse en directo en la pantalla «Escuchar». El audio se procesa en tu dispositivo y no se sube. MorseCQ no solicita otros permisos sensibles.",
   "learnPlanPracticeOnly": "Completaste la práctica de hoy. Este plan no tiene resultados de recepción por carácter registrados.",
-  "learnPlanCourseEvidence": "La práctica y el dominio del curso se registran por separado. Completar un plan no equivale a superar una lección."
+  "learnPlanCourseEvidence": "La práctica y el dominio del curso se registran por separado. Completar un plan no equivale a superar una lección.",
+  "localWriteRetry": "No se pudieron guardar los cambios. Revisa el almacenamiento local y vuelve a intentarlo."
 }

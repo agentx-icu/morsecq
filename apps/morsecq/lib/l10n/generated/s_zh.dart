@@ -3618,6 +3618,9 @@ class SZh extends S {
 
   @override
   String get learnPlanCourseEvidence => '练习与课程掌握分别记录。完成计划本身不代表通过课程挑战。';
+
+  @override
+  String get localWriteRetry => '无法保存更改。请检查本地存储后重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7234,4 +7237,7 @@ class SZhHant extends SZh {
 
   @override
   String get learnPlanCourseEvidence => '練習與課程掌握分別記錄。完成計畫本身不代表通過課程挑戰。';
+
+  @override
+  String get localWriteRetry => '無法儲存變更。請檢查本機儲存空間後再試一次。';
 }

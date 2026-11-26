@@ -5241,5 +5241,9 @@
   },
   "@learnPlanCourseEvidence": {
     "description": "Completed daily-plan summary explains that finishing practice steps is separate from passing a course lesson."
+  },
+  "localWriteRetry": "Couldn't save your changes. Check local storage and try again.",
+  "@localWriteRetry": {
+    "description": "Recoverable local storage write failure in a plan, draft or app exit"
   }
 }

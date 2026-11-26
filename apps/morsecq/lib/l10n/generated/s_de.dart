@@ -3640,4 +3640,7 @@ class SDe extends S {
 
   @override
   String get learnPlanCourseEvidence => 'Übung und Kursbeherrschung werden getrennt erfasst. Ein abgeschlossener Plan bedeutet noch keine bestandene Lektion.';
+
+  @override
+  String get localWriteRetry => 'Die Änderungen konnten nicht gespeichert werden. Prüfe den lokalen Speicher und versuche es erneut.';
 }

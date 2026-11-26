@@ -6379,6 +6379,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Practice and course mastery are recorded separately. Finishing a plan does not by itself pass a lesson.'**
   String get learnPlanCourseEvidence;
+
+  /// Recoverable local storage write failure in a plan, draft or app exit
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your changes. Check local storage and try again.'**
+  String get localWriteRetry;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
