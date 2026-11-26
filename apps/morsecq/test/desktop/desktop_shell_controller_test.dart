@@ -81,6 +81,34 @@ final class _RetryWindow extends FakeWindowApi {
   }
 }
 
+final class _FailingStartupWindow extends FakeWindowApi {
+  _FailingStartupWindow({required this.failDetach});
+
+  bool failDetach;
+  final startupError = StateError('native window startup failed');
+  bool failNextFocus = true;
+
+  @override
+  Future<void> focus() async {
+    if (failNextFocus) {
+      failNextFocus = false;
+      expect(preventClose, isTrue);
+      expect(handler, isNotNull);
+      throw startupError;
+    }
+    await super.focus();
+  }
+
+  @override
+  void setEventHandler(WindowEventHandler? handler) {
+    super.setEventHandler(handler);
+    if (handler == null && failDetach) {
+      failDetach = false;
+      throw StateError('native listener cleanup failed');
+    }
+  }
+}
+
 final class _GatedShowWindow extends FakeWindowApi {
   Completer<void>? gate;
 
@@ -712,4 +740,31 @@ void main() {
     controller.dispose();
     expect(window.handler, isNull);
   });
+  for (final failDetach in [false, true]) {
+    test(
+      'window startup restores native close after failure (detach failure: $failDetach)',
+      () async {
+        final config = DesktopShellConfig(
+          store: InMemoryKeyValueStore(),
+          platform: TargetPlatform.linux,
+        );
+        final window = _FailingStartupWindow(failDetach: failDetach);
+        Future<DesktopShellController> open() => initDesktopShell(
+          config,
+          window: window,
+          tray: FakeTrayApi(),
+          screen: FakeScreenApi(),
+        );
+
+        await expectLater(open(), throwsA(same(window.startupError)));
+        expect(window.handler, isNull);
+        expect(window.preventClose, isFalse);
+        final recovered = await open();
+        addTearDown(recovered.dispose);
+        expect(recovered.isActive, isTrue);
+        expect(window.handler, same(recovered));
+        expect(window.preventClose, isTrue);
+      },
+    );
+  }
 }
