@@ -9,12 +9,15 @@ import 'training_controller.dart';
 class LocalLearningStore {
   LocalLearningStore({Future<String> Function()? root})
     : _root = root ?? _defaultRoot;
+  LocalLearningStore.inApplicationSupportDirectory(Directory supportDirectory)
+    : this(root: () async => _underSupport(supportDirectory));
+
   final Future<String> Function() _root;
-  static Future<String> _defaultRoot() async => p.join(
-    (await getMorseCqApplicationSupportDirectory()).path,
-    'morsecq',
-    'guest',
-  );
+  static Future<String> _defaultRoot() async =>
+      _underSupport(await getMorseCqApplicationSupportDirectory());
+
+  static String _underSupport(Directory directory) =>
+      p.join(directory.path, 'morsecq', 'guest');
   Future<String> directory() async {
     final dir = await _root();
     await Directory(dir).create(recursive: true);

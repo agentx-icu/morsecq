@@ -72,5 +72,6 @@ final class AtomicJsonFile {
   }) => _doc.write(json, validate: validate);
 
   /// Removes the document and its companions.
-  Future<void> delete() => _doc.delete();
+  Future<void> delete({void Function(Map<String, Object?> json)? validate}) =>
+      _doc.delete(validate: validate);
 }

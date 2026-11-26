@@ -335,6 +335,7 @@ abstract base class TrainingCore {
     bool countsTowardLesson = false,
     RadioScenario? conditions,
     MistakeNotebook? mistakeNotebook,
+    bool completesFirstLesson = false,
   }) async {
     final (next, outcome) = applyExercise(
       _progress,
@@ -369,11 +370,11 @@ abstract base class TrainingCore {
       final saved = !_closing && !_disposed && await retryProgressSave();
       return outcome.withSaved(saved);
     }
-    final saved = await _commitKeepingResult(
-      mistakeNotebook == null
-          ? next
-          : next.copyWith(mistakeNotebook: mistakeNotebook),
-    );
+    var updated = mistakeNotebook == null
+        ? next
+        : next.copyWith(mistakeNotebook: mistakeNotebook);
+    if (completesFirstLesson) updated = updated.withFirstLessonDone(_now());
+    final saved = await _commitKeepingResult(updated);
     return outcome.withSaved(saved);
   }
 

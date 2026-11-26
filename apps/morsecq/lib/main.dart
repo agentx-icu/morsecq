@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'desktop/desktop_platform.dart';
 import 'desktop/desktop_instance.dart';
+import 'desktop/desktop_startup_recovery.dart';
 import 'diagnostics/local_diagnostics.dart';
 import 'desktop/linux_tray_host.dart';
 import 'desktop/desktop_shell_controller.dart';
@@ -34,13 +35,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LocalDiagnostics.installErrorHandlers();
 
-  // Own every persistent store before opening settings or learning data.
-  DesktopInstance? instance;
   if (isDesktopTarget(defaultTargetPlatform)) {
-    instance = await DesktopInstance.acquire(
-      await getMorseCqApplicationSupportDirectory(),
-    );
-    if (instance == null) exit(0);
+    try {
+      final app = await _openDesktopApp();
+      if (app == null) exit(0);
+      runApp(app);
+    } on Object catch (error, stack) {
+      LocalDiagnostics.capture(DiagnosticContext.desktopRead, error, stack);
+      runApp(
+        DesktopStartupRecovery(
+          open: _openDesktopApp,
+          onSecondary: () => exit(0),
+        ),
+      );
+    }
+    return;
   }
 
   await LocalDiagnostics.initialize();
@@ -55,16 +64,24 @@ Future<void> main() async {
     return;
   }
 
-  // One settings file for app-wide choices (language, theme, playback,
-  // and window bounds). Learning data stays in the local profile.
-  final KeyValueStore settingsStore = await _openSettingsStore();
+  runApp(
+    MorsecqApp(
+      localeStore: await _openSettingsStore(),
+      backgroundTasks: BackgroundTaskApi.forPlatform(),
+    ),
+  );
+}
 
-  // Desktop only: window bounds, close-to-tray, tray menu. No-op elsewhere.
-  DesktopShellController? desktopShell;
-  if (isDesktopTarget(defaultTargetPlatform)) {
-    desktopShell = await initDesktopShell(
+Future<MorsecqApp?> _openDesktopApp() async {
+  // Use the same directory for the instance lock and every persistent store.
+  final root = await getMorseCqApplicationSupportDirectory();
+  final instance = await DesktopInstance.acquire(root);
+  if (instance == null) return null;
+  try {
+    final settings = await _openPersistentSettingsStore(root);
+    final desktopShell = await initDesktopShell(
       DesktopShellConfig(
-        store: DesktopStoreAdapter(settingsStore),
+        store: DesktopStoreAdapter(settings),
         // Product name, never translated; resolved through S so the desktop
         // shell has no English literal of its own.
         appName: currentS().appName,
@@ -73,16 +90,18 @@ Future<void> main() async {
         log: kDebugMode ? debugPrint : null,
       ),
     );
-  }
-
-  instance?.onActivate = desktopShell?.showWindow;
-  runApp(
-    MorsecqApp(
-      localeStore: settingsStore,
+    instance.onActivate = desktopShell.showWindow;
+    await LocalDiagnostics.initialize(supportDirectory: root);
+    return MorsecqApp(
+      localeStore: settings,
       desktopShell: desktopShell,
+      learningStore: LocalLearningStore.inApplicationSupportDirectory(root),
       backgroundTasks: BackgroundTaskApi.forPlatform(),
-    ),
-  );
+    );
+  } on Object {
+    await instance.close();
+    rethrow;
+  }
 }
 
 /// `<application support>/settings.json`; falls back to memory if the
@@ -97,8 +116,8 @@ Future<KeyValueStore> _openSettingsStore() async {
   }
 }
 
-Future<KeyValueStore> _openPersistentSettingsStore() async {
-  final dir = await getMorseCqApplicationSupportDirectory();
+Future<KeyValueStore> _openPersistentSettingsStore([Directory? root]) async {
+  final dir = root ?? await getMorseCqApplicationSupportDirectory();
   return JsonFileKeyValueStore.open(File(p.join(dir.path, 'settings.json')));
 }
 

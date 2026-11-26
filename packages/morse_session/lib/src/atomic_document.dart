@@ -98,14 +98,7 @@ final class AtomicDocument {
   ) async {
     // Future data is incompatible, not corrupt. Check both recovery sources
     // before changing any primary, backup or pre-existing temporary file.
-    for (final existing in [path, backupPath]) {
-      if (await fs.exists(existing)) {
-        await _tryRead(existing, (json) {
-          validate?.call(json);
-          return json;
-        });
-      }
-    }
+    if (validate != null) await _guardStoredVersions(validate);
     await fs.writeText(tempPath, encoded);
     if (await fs.exists(path)) {
       final previous = await _tryRead(path, (json) {
@@ -122,14 +115,30 @@ final class AtomicDocument {
     await fs.rename(tempPath, path);
   }
 
-  /// Removes the document and its companions.
-  Future<void> delete() => _serialize(_delete);
+  /// Removes the document and its companions. [validate] can prevent an
+  /// automatic deletion from touching a store owned by a newer app.
+  Future<void> delete({void Function(Map<String, Object?> json)? validate}) =>
+      _serialize(() => _delete(validate));
 
-  Future<void> _delete() async {
+  Future<void> _delete(
+    void Function(Map<String, Object?> json)? validate,
+  ) async {
+    if (validate != null) await _guardStoredVersions(validate);
     for (final p in <String>[path, tempPath, backupPath, corruptPath]) {
       if (await fs.exists(p)) {
         await fs.delete(p);
       }
+    }
+  }
+
+  Future<void> _guardStoredVersions(
+    void Function(Map<String, Object?> json) validate,
+  ) async {
+    for (final existing in [path, backupPath]) {
+      await _tryRead(existing, (json) {
+        validate(json);
+        return json;
+      });
     }
   }
 

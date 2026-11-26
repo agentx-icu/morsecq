@@ -221,12 +221,10 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   Future<void> _finishTrials() async {
     if (_recording) return;
     setState(() => _recording = true);
-    final outcome = await _c.recordReceiveSession(_trials);
-    try {
-      await _c.markFirstLessonDone();
-    } on Object {
-      // Retried with the next successful save.
-    }
+    final outcome = await _c.recordReceiveSession(
+      _trials,
+      completesFirstLesson: true,
+    );
     if (!mounted) return;
     setState(() {
       _outcome = outcome;
