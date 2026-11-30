@@ -365,19 +365,22 @@ void main() {
       _setPhone(tester);
       final t = await TestTraining.create(settings: kShortSettings);
       addTearDown(t.controller.dispose);
+      final playback = FakeLearnPlaybackFactory();
       final session = t.controller.startReceiveSession(ReceiveDrillKind.groups);
       await tester.pumpWidget(
         l10nApp(
           home: ReceiveDrillScreen(
             controller: t.controller,
-            playback: FakeLearnPlaybackFactory(),
+            playback: playback,
             session: session,
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text(en.learnPracticeTitle), findsOneWidget);
+      playback.clock.advance(const Duration(minutes: 1));
       await tester.enterText(find.byType(TextField), session.currentDrill.text);
+      await tester.pump();
       await tester.tap(find.text(en.learnSubmit));
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.learnFinish));
@@ -387,6 +390,11 @@ void main() {
       expect(find.byKey(const ValueKey('take-challenge')), findsOneWidget);
       expect(find.byKey(const ValueKey('receive-done')), findsOneWidget);
       expect(t.controller.currentLesson, 1);
+      final challenge = find.byKey(const ValueKey('take-challenge'));
+      await tester.ensureVisible(challenge);
+      await tester.tap(challenge);
+      await tester.pumpAndSettle();
+      expect(find.text(en.learnChallengeTitle(1)), findsOneWidget);
     });
 
     testWidgets('a challenge screen is titled as one', (tester) async {
