@@ -58,7 +58,9 @@ Future<void> completeReceive(WidgetTester tester, {bool perfect = true}) async {
     await tester.pump();
     final s = S.of(tester.element(find.byType(ReceiveDrillScreen)));
     final target = session.currentDrill.text;
-    final answer = !perfect && session.roundCount == 0 ? 'K' : target;
+    final answer = !perfect && session.roundCount == 0
+        ? session.chars.firstWhere((symbol) => symbol != target)
+        : target;
     if (find.byType(TextField).evaluate().isNotEmpty) {
       await tester.enterText(find.byType(TextField), answer);
     } else {
