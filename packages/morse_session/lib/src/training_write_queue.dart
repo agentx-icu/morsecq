@@ -18,12 +18,18 @@ final class TrainingWriteQueue {
 
   /// Waits to publish a change until its snapshot is on disk. Mutations
   /// that derive a new progress snapshot wait on this same barrier.
+  /// A rejected change leaves any earlier unsaved state and its error intact.
   Future<void> saveAndPublish(
     Object store,
     Future<void> Function() save,
     void Function() publish,
   ) async {
-    final written = add(store, save).then((_) => publish());
+    final written = _tail.then((_) async {
+      await save();
+      _errors.remove(store);
+      _retries.remove(store);
+      publish();
+    });
     late final Future<void> barrier;
     barrier = written.then<void>((_) {}, onError: (Object _) {}).whenComplete(
       () {

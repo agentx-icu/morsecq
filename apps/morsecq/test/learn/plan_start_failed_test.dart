@@ -13,7 +13,7 @@ import 'helpers/fake_playback.dart';
 
 final class ProgressWithFailure implements TrainerStore {
   final inner = InMemoryTrainerStore();
-  bool refuseNext = false;
+  FileSystemException? nextFailure;
   Completer<void>? gate;
   @override
   Future<TrainerProgress?> load() => inner.load();
@@ -21,9 +21,9 @@ final class ProgressWithFailure implements TrainerStore {
   Future<void> clear() => inner.clear();
   @override
   Future<void> save(TrainerProgress progress) async {
-    if (refuseNext) {
-      refuseNext = false;
-      throw const FileSystemException('synthetic write failure');
+    if (nextFailure case final error?) {
+      nextFailure = null;
+      throw error;
     }
     final blocked = gate;
     if (blocked != null) await blocked.future;
@@ -54,6 +54,35 @@ void main() {
     final saved = (await store.load())!;
     expect(saved.dailyPlan!.stepById(step.id)!.state, PlanStepState.active);
     expect(saved.dailyGoalChars, 201);
+  });
+
+  test('a rejected plan start preserves an earlier unsaved change', () async {
+    final store = ProgressWithFailure();
+    final controller = TrainingController(
+      progressStore: store,
+      settingsStore: InMemoryTrainingSettingsStore(),
+    );
+    await controller.load();
+    addTearDown(controller.dispose);
+    final step = (await controller.ensureTodayPlan()).steps.first;
+
+    const goalFailure = FileSystemException('failed to save the changed goal');
+    store.nextFailure = goalFailure;
+    await expectLater(controller.setDailyGoal(201), throwsA(same(goalFailure)));
+
+    const planFailure = FileSystemException('failed to start the plan step');
+    store.nextFailure = planFailure;
+    await expectLater(
+      controller.startPlanIntroStep(step),
+      throwsA(same(planFailure)),
+    );
+
+    await expectLater(controller.flush(), throwsA(same(goalFailure)));
+    expect(controller.dailyGoal, 201);
+    expect(
+      controller.todayPlan!.stepById(step.id)!.state,
+      PlanStepState.pending,
+    );
   });
 
   testWidgets('failed plan launch stays pending, reports error and can retry', (
@@ -88,7 +117,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    store.refuseNext = true;
+    store.nextFailure = const FileSystemException('synthetic write failure');
     await tester.tap(find.byKey(const ValueKey('plan-start')));
     await tester.pumpAndSettle();
     final disk = (await store.load())!.dailyPlan!.stepById(step.id)!.state;
@@ -99,6 +128,10 @@ void main() {
     expect(memory, PlanStepState.pending);
     expect(routeFound, isFalse);
     expect(snackShown, isTrue);
+    // Normal quit flushes training writes. A rejected plan start did not
+    // change the durable state and does not have to be retried before quit.
+    await c.flush();
+    expect(c.todayPlan!.stepById(step.id)!.state, PlanStepState.pending);
     await tester.tap(find.byKey(const ValueKey('plan-start')));
     await tester.pumpAndSettle();
     expect(find.byType(FirstLessonScreen), findsOneWidget);
