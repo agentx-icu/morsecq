@@ -6,6 +6,7 @@ import 'package:morse_io/morse_io.dart';
 import 'package:morse_session/morse_session.dart';
 import 'package:morse_trainer/morse_trainer.dart';
 
+import '../../../diagnostics/local_diagnostics.dart';
 import '../../../i18n/l10n_extension.dart';
 import '../../../training/training_controller.dart';
 import '../../common/app_bar_title.dart';
@@ -24,6 +25,8 @@ import 'first_lesson_trial_view.dart';
 part 'first_lesson_views.dart';
 
 enum _Step { hear, sounds, worked, trials, next }
+
+enum _TrialPlayback { normal, slow }
 
 /// The guided first lesson (pedagogy review, stage 0): can you hear it,
 /// short and long, a worked answer, K-or-M trials, and what to do next.
@@ -62,8 +65,9 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   String? _playingId;
   bool _heardNothing = false;
   bool _audioFailed = false;
-  bool _playingTrial = false;
+  _TrialPlayback? _playingTrial;
   bool _trialHeard = false;
+  bool _previousTrialPlaybackCompleted = false;
   final Set<String> _revealed = <String>{};
   late final ReceiveSession _trials;
   ReceiveRound? _lastRound;
@@ -103,8 +107,9 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     _sub = null;
     if (old != null) {
       old.player.stop();
-      await old.dispose();
+      await _disposePlayback(old);
     }
+    if (!mounted || generation != _generation) return;
     final LearnPlayback created;
     try {
       created = await widget.playback.create(_c.settings);
@@ -115,7 +120,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
       return;
     }
     if (!mounted || generation != _generation) {
-      await created.dispose();
+      await _disposePlayback(created);
       return;
     }
     _sub = created.player.events.listen((event) {
@@ -123,12 +128,20 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
         setState(() {
           if (event is PlayerCompleted && _playingId != null) {
             _revealed.add(_playingId!);
-            if (_playingTrial) _trialHeard = true;
+            final trial = _playingTrial;
+            if (trial != null) {
+              if (_previousTrialPlaybackCompleted ||
+                  trial == _TrialPlayback.slow) {
+                _trials.markReplay();
+              }
+              _trialHeard = true;
+              _previousTrialPlaybackCompleted = true;
+            }
           }
           if (event is PlayerStopped && event.error != null) {
             _audioFailed = true;
           }
-          _playingTrial = false;
+          _playingTrial = null;
           _playingId = null;
         });
       }
@@ -139,18 +152,28 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     });
   }
 
+  Future<void> _disposePlayback(LearnPlayback? playback) async {
+    try {
+      await playback?.dispose();
+    } on Object catch (error, stack) {
+      // The device may disappear while its old output is being released.
+      // Playback recovery can still prepare a new output or fallback.
+      LocalDiagnostics.capture(DiagnosticContext.runtime, error, stack);
+    }
+  }
+
   MorseTiming get _timing => _step == _Step.trials || _step == _Step.next
       ? _trials.timing
       : _c.trainerSettings.toTiming();
 
-  void _play(String id, List<MorseElement> elements, {bool trial = false}) {
+  void _play(String id, List<MorseElement> elements, {_TrialPlayback? trial}) {
     final p = _playback;
     if (p == null) return;
     p.player.stop();
     setState(() {
       _playingId = id;
       _playingTrial = trial;
-      if (trial) _trialHeard = false;
+      if (trial != null) _trialHeard = false;
       _audioFailed = false;
     });
     p.player.play(elements);
@@ -198,7 +221,10 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     }
     _trials.setTimingBeforeAnswer(_c.trainerSettings.toTiming());
     if (mounted) {
-      setState(() => _changingPace = false);
+      setState(() {
+        _changingPace = false;
+        _previousTrialPlaybackCompleted = false;
+      });
       if (_step == _Step.trials) _playTrial();
     }
   }
@@ -223,12 +249,15 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   void _playTrial({bool slow = false}) {
     final text = _trials.currentDrill.text;
     final timing = slow ? MorseTiming(wpm: _timing.wpm * .7) : _timing;
-    _play(text, MorseEncoder.encode(text, timing), trial: true);
+    _play(
+      text,
+      MorseEncoder.encode(text, timing),
+      trial: slow ? _TrialPlayback.slow : _TrialPlayback.normal,
+    );
   }
 
-  /// Retrying interrupted playback at the exercise pace remains unassisted.
+  /// Assistance is recorded only after a replay's output has completed.
   Future<void> _replayTrial({bool slow = false}) async {
-    if (slow || _trialHeard) _trials.markReplay();
     if (_audioFailed || _playback == null) await _createPlayback();
     if (mounted && _step == _Step.trials && _lastRound == null) {
       _playTrial(slow: slow);
@@ -252,7 +281,11 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
       await _finishTrials();
       return;
     }
-    setState(() => _lastRound = null);
+    setState(() {
+      _lastRound = null;
+      _trialHeard = false;
+      _previousTrialPlaybackCompleted = false;
+    });
     _playTrial();
   }
 
@@ -280,7 +313,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_sub?.cancel());
-    unawaited(_playback?.dispose());
+    unawaited(_disposePlayback(_playback));
     super.dispose();
   }
 
