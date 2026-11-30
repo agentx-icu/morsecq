@@ -33,9 +33,13 @@ done
 
 run_file() {
   if (( CI_IOS_SIMULATOR )); then
-    # A hosted simulator can stop responding after Xcode finishes the build.
-    # Leave room in the 75-minute job for a fresh boot and a second attempt.
-    gtimeout --kill-after=30s 25m flutter test "$1" -d "$DEVICE" --reporter expanded
+    # The first Xcode build can take over 18 minutes on the hosted Intel Mac.
+    # Subsequent builds reuse the app and need less time to return a result.
+    local limit=25m
+    if compgen -G 'build/ios/iphonesimulator/*.app/Info.plist' >/dev/null; then
+      limit=15m
+    fi
+    gtimeout --kill-after=30s "$limit" flutter test "$1" -d "$DEVICE" --reporter expanded
   else
     flutter test "$1" -d "$DEVICE"
   fi
@@ -68,8 +72,9 @@ for f in integration_test/*_test.dart; do
     else
       status=$?
     fi
-    if (( CI_IOS_SIMULATOR && attempt == 1 && (status == 124 || status == 137) )); then
-      echo "::warning::$name timed out on $DEVICE; restarting this simulator before retry"
+    if (( CI_IOS_SIMULATOR && attempt == 1 )); then
+      # A disconnected test process can also return exit 1 before the timeout.
+      echo "::warning::$name exited with status $status on $DEVICE; restarting this simulator before retry"
       gtimeout --kill-after=10s 2m xcrun simctl shutdown "$DEVICE"
       gtimeout --kill-after=10s 5m xcrun simctl bootstatus "$DEVICE" -b
     fi
