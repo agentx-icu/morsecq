@@ -2,7 +2,7 @@
 
 # Offline learning architecture
 
-The Flutter shell exposes Learn, Reference and Me. Release builds on Android open the device settings and a separate `privacy.json` in Android's no-backup directory before entering the shell. If the current policy version has no saved acceptance, the app opens the consent screen. On other builds, startup opens Learn directly. `AppScope` provides device-local preferences, language, key profiles, audio and reference settings, and one `TrainingControllerHost`.
+The Flutter shell exposes Learn, Reference and Me. Before entering the shell, Android release builds read `settings.json` from application support and `privacy.json` from Android's no-backup directory. If the current policy version has no saved acceptance, the app opens the consent screen. On desktop, startup first acquires the instance lock and opens persistent settings. If storage cannot be opened, the retry screen lets the user try again. `AppScope` provides device-local preferences, language, key profiles, audio and reference settings, and one `TrainingControllerHost`.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ Lifecycle transitions flush learning and preferences. Desktop quit awaits the sa
 
 ## Learning path and evidence
 
-A fresh local profile opens the first lesson: hear dit/dah, hear K/M, watch a worked example and complete six assisted recognition trials. It records `firstLessonDoneAt`, then offers graded guided recognition and model-led sending. Recognition pace and guided-send stages persist in current learning files.
+On a fresh profile, select **Start here** on the Learn tab to open the first lesson. It introduces dit/dah and K/M, plays a worked example and offers six assisted recognition trials. It records `firstLessonDoneAt`, then offers graded guided recognition and model-led sending. Recognition pace and guided-send stages persist in current learning files.
 
 Learner stage, per-symbol mastery, daily-plan focus and QSO readiness use recent independent evidence. Assisted trials, revealed answers and free practice cannot unlock lessons. A Koch challenge requires at least 50 copied characters at 90% overall accuracy, plus ten attempts at 90% for each newly introduced symbol. Reaching lesson 42 does not complete the course: passing its challenge sets `courseCompleted`. Practice summaries preserve this distinction and suggest the next useful action. The compact daily plan shows the next required practice and why it was chosen. Its completion summary reports weak-symbol evidence only for plans with recorded per-symbol copying results.
 

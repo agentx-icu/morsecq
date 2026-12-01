@@ -62,18 +62,25 @@ void main() {
         'future $name$companion is preserved before a document save',
         () async {
           final docs = FileTrainingDocStore.inDataDirectory(tmp.path);
-          await docs.write(name, {'v': 1});
+          final current = <String, Object?>{
+            'v': 1,
+            if (name == 'telegraph_recall')
+              'entries': <String, Object?>{}
+            else
+              'materials': <Object?>[],
+          };
+          await docs.write(name, current);
           final file = File('${docs.directory.path}/$name.json$companion');
           const future = '{"v":2,"newField":"preserve me"}';
           await file.writeAsString(future);
-        if (companion.isEmpty) {
+          if (companion.isEmpty) {
             await expectLater(
               docs.read(name),
               throwsA(isA<UnsupportedDataVersion>()),
             );
-        }
+          }
           await expectLater(
-            docs.write(name, {'v': 1}),
+            docs.write(name, current),
             throwsA(isA<UnsupportedDataVersion>()),
           );
           expect(await file.readAsString(), future);

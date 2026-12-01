@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../desktop/desktop_shell_controller.dart';
 import '../i18n/key_value_store.dart';
@@ -42,12 +42,23 @@ class _AppScopeState extends State<AppScope> {
   late final _consent = PrivacyConsent(store: widget.consentStore);
   late final _learning = widget.learningStore ?? LocalLearningStore();
   late final _training = TrainingControllerHost(_learning);
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
   late final _services = AppServices(
     locale: _locale,
     flush: _flush,
     desktopShell: widget.desktopShell,
     backgroundTasks: widget.backgroundTasks,
+    onExitSaveFailure: _showExitSaveFailure,
   );
+  void _showExitSaveFailure() {
+    widget.desktopShell?.showWindow().ignore();
+    _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(_services.strings.s.localWriteRetry)),
+      );
+  }
+
   Future<void> _flush() async => Future.wait<void>([
     _preferences.flush(),
     _locale.flush(),
@@ -78,6 +89,7 @@ class _AppScopeState extends State<AppScope> {
   Widget build(BuildContext context) => MultiProvider(
     providers: [
       Provider<AppPreferences>.value(value: _preferences),
+      Provider<GlobalKey<ScaffoldMessengerState>>.value(value: _messenger),
       ChangeNotifierProvider<AppSettings>.value(value: _preferences.settings),
       ChangeNotifierProvider<LocaleController>.value(value: _locale),
       ChangeNotifierProvider<KeyProfiles?>.value(value: _keys),

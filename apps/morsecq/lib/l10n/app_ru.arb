@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "Оценка декодера",
   "workbenchAlignedReference": "Эталонный ответ",
   "workbenchAlignmentLegend": "Выделенные ячейки различаются. Точка обозначает пропущенный в этой строке знак.",
-  "materialsImportUpdated": "Изменено: {stamp}"
+  "materialsImportUpdated": "Изменено: {stamp}",
+  "localWriteRetry": "Не удалось сохранить изменения. Проверьте локальное хранилище и повторите попытку."
 }

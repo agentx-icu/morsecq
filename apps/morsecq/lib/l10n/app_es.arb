@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "Estimación del decodificador",
   "workbenchAlignedReference": "Respuesta de referencia",
   "workbenchAlignmentLegend": "Las celdas resaltadas difieren. Un punto indica un carácter que falta en esa fila.",
-  "materialsImportUpdated": "Editado el {stamp}"
+  "materialsImportUpdated": "Editado el {stamp}",
+  "localWriteRetry": "No se pudieron guardar los cambios. Revisa el almacenamiento local y vuelve a intentarlo."
 }

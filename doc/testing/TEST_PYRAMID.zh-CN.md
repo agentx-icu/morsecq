@@ -15,6 +15,14 @@ bash tool/test_pyramid.sh --level e2e --device macos
 
 `gates` 运行静态分析、复杂度、导入分层、共享包锁定和界面文案检查。`unit` 覆盖六个工作区包和仓库工具（`dart test tool/test`）。`widget` 覆盖本地学习、键控、参考、录音、统计和设置。`e2e` 启动真实应用并重新打开本地存储，验证原生听抄音频与进阶学习持久化，走完整个首日学习路径和十二个截图场景。`--level all` 按顺序运行四层，最后一层需要可用设备。
 
+在仓库根目录运行以下五组测试，复核第一课的播放与保存重试、今日计划启动失败、替换 WAV 录音和桌面启动恢复。测试会模拟音频输出或存储故障，再验证恢复过程。
+
+```sh
+(cd apps/morsecq && flutter test --no-pub test/learn/first_lesson_output_test.dart \
+  test/learn/first_lesson_persistence_test.dart test/learn/plan_start_failed_test.dart \
+  test/listen/recording_replace_failure_test.dart test/desktop/desktop_startup_recovery_test.dart)
+```
+
 新安装无需账号，应用提供学习、参考和我三个入口。Android 正式版在用户阅读并同意首启隐私提示后进入学习。`privacy_walk_test.dart` 用独立的同意记录存储来测试 Android 启动组件，从首启界面打开隐私政策和使用条款，同意后从磁盘重新加载两个存储。另一项测试逐一打开“我”中的隐私、权限和支持页面。请用实际安装的 Android 正式版验证原生存储、拒绝后退出及系统麦克风授权流程。确认清除学习数据时，先保存待写入内容并释放当前控制器，再删除学习文件并重建空白学习状态。生命周期暂停和桌面退出必须等待本地持久化。
 
 可用 `flutter devices` 列出的设备 ID 替换 `macos`，或省略 `--device` 使用本机桌面。本地端到端命令和 CI 共用 `tool/ci/run_integration_tests.sh`，自动发现全部 `integration_test/*_test.dart` 文件。每个文件启动一次应用，失败后重试一次，并留下警告注释。可手动触发 [E2E CI](../../.github/workflows/e2e.yml)，或给已准备评审的 PR 加上 `ci:e2e` 或 `ci:full` 标签，在 macOS、Linux、Windows、iPhone 模拟器和 Android 模拟器（API 34）上执行。要在 macOS 采集截图，请运行 `bash tool/screenshots/capture.sh --platforms macos --locales en,zh`。
@@ -39,4 +47,4 @@ bash tool/test_pyramid.sh --level e2e --device macos
 2. 完成改动；若两边都应包含，同步到另一个仓库。若两份副本应保持不同，在清单中新增或更新分歧规则。
 3. `dart run tool/shared_sync.dart --write --ditmesh <ditmesh 检出目录>` 重新固定两边哈希和 DitMesh 提交（不带 `--ditmesh` 时只更新 MorseCQ 的哈希），然后校验结果。把清单与代码一起提交，并在提交说明中写明同步了什么或为何保持分歧。
 
-`<ditmesh 检出目录>` 必须是包含全部共享包的 DitMesh 检出根目录；其他目录会在比较或写入任何内容之前被拒绝。哈希按字节计算，因此根目录的 `.gitattributes` 让 `packages/**` 在任何检出中都保持 LF，不受 `core.autocrlf` 影响。在该文件加入之前创建的 Windows 检出仍是 CRLF 副本：在没有本地改动时执行一次 `git rm -rq --cached packages` 和 `git reset -q --hard`。在 Windows 上使用 `--compare` 时，DitMesh 检出中也需要同样的属性。
+`<ditmesh 检出目录>` 必须是包含全部共享包的 DitMesh 检出根目录；其他目录会在比较或写入任何内容之前被拒绝。哈希按字节计算，因此根目录的 `.gitattributes` 让 `packages/**` 在任何检出中都保持 LF，不受 `core.autocrlf` 影响。如果较早的 Windows 检出仍保留 CRLF，在仓库根目录运行 `git worktree add --detach ../morsecq-lf HEAD`。进入新目录后，即可按当前行尾属性检查已提交的版本。在 Windows 上使用 `--compare` 时，DitMesh 检出中也需要同样的属性。

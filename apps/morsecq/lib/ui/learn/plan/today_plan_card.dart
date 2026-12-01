@@ -6,6 +6,7 @@ import 'package:morse_trainer/morse_trainer.dart';
 
 import '../../../i18n/l10n_extension.dart';
 import '../../../training/training_controller.dart';
+import '../../common/feedback.dart';
 import '../learn_playback.dart';
 import 'plan_labels.dart';
 import 'plan_launcher.dart';
@@ -91,7 +92,7 @@ class _TodayPlanCardState extends State<TodayPlanCard>
     try {
       await action();
     } on Object {
-      // Save failures leave the in-memory plan usable.
+      if (mounted) showSnack(context, context.s.localWriteRetry);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

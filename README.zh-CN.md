@@ -19,7 +19,7 @@ MorseCQ 是无需账号的离线莫尔斯电码训练软件，支持 Android、i
 ## 开始学习
 
 1. 如果 Android 首次启动时显示隐私提示，请阅读隐私政策和使用条款，选择 **同意并继续** 进入应用。
-2. 打开 **学习 → 从这里开始**，播放声音后选择 **听到了**。第一课共五步，先听辨点和划，再听示范，最后试着区分 K 和 M。[第一课截图](doc/screenshots/linux/zh/first_lesson.png)
+2. 打开 **学习 → 从这里开始**，播放声音后选择 **听到了**。第一课共五步，先听辨点和划，再听示范，最后试着区分 K 和 M。等信号播放完再作答。如果播放失败，检查设备的音频输出后选择 **重试**。[第一课截图](doc/screenshots/linux/zh/first_lesson.png)
 3. 尝试一次引导练习，在总结页查看正确率和听过的字符数。准备好独立完成当前 Koch 课程时，选择 **开始本课挑战**。[抄报总结截图](doc/screenshots/linux/zh/receive_summary.png)
 4. 继续尝试水平测评、间隔复习和带准备度提示的模拟通联。**参考**提供字母表、支持中文电报码的翻译器、**收听**和业余无线电工具。**我**提供训练默认值、按键配置、语言和外观设置。
 
@@ -41,8 +41,7 @@ MorseCQ 是无需账号的离线莫尔斯电码训练软件，支持 Android、i
 flutter doctor -v
 dart pub get --enforce-lockfile
 flutter devices
-cd apps/morsecq
-flutter run -d macos
+(cd apps/morsecq && flutter run -d macos)
 ```
 
 [商店与分发渠道矩阵](doc/release/STORE_READINESS.zh-CN.md)记录渠道状态、签名要求和设备验证情况。分支和 PR 按需生成开发包。标签发布和商店提交需要按矩阵完成对应的签名与审批。[F-Droid 准备指南](doc/release/F_DROID.zh-CN.md)记录官方收录暂缓期间的准备工作。

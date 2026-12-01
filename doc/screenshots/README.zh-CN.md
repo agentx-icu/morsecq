@@ -8,6 +8,8 @@
 
 **手机布局（430 × 932）**。两张截图使用示例离线学习记录，展示浅色主题下的真实学习页和参考页。[学习页](compact/zh/learn_home.png) · [参考页](compact/zh/reference.png) · [界面渲染记录](https://github.com/agentx-icu/morsecq/actions/runs/45852365551)
 
+[第一课音频重试截图](compact/zh/first_lesson_audio_retry.png)显示 K/M 听辨遇到播放故障时的界面。这张图在 430 × 932 布局下渲染 `59ff029` 的第一课组件，并模拟音频输出失败。信号成功播完后，才能选择答案。
+
 ## 各平台截图
 
 Linux、Windows 和 macOS 图库由改版后的应用 `fe0d85a` 在对应平台运行截图流程生成，每个平台均有中文和英文的十二个场景。Linux 和 Windows 截图为 1280 × 800，macOS 为 1280 × 645。[原生截图记录](https://github.com/agentx-icu/morsecq/actions/runs/45852365519)

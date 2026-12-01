@@ -23,8 +23,7 @@ abstract interface class DocumentFs {
   /// when callers spell its path differently.
   String canonical(String path);
 
-  /// Whether [error] is a storage failure that a defensive read or a
-  /// best-effort step may swallow, as opposed to a bug.
+  /// Whether [error] is an I/O failure in best-effort cleanup.
   bool isIoFailure(Object error);
 }
 
@@ -34,7 +33,8 @@ abstract interface class DocumentFs {
 ///   `<path>.bak` and renames the temp file into place, so a crash mid-write
 ///   never leaves a half-written primary file.
 /// * [read] parses the primary file and falls back to `.bak` when it is
-///   missing or unreadable. Corrupt primaries are set aside as `<path>.corrupt`.
+///   missing or malformed. Corrupt primaries are set aside as `<path>.corrupt`.
+///   I/O failures propagate without changing the primary or backup.
 ///   [readDecoded] also validates the typed document before accepting it.
 ///   No usable document yields null so the caller can start fresh.
 ///
@@ -75,10 +75,11 @@ final class AtomicDocument {
       // good document, so fall through and try it.
       return _tryRead(backupPath, decode);
     }
-    // The primary exists but is unreadable: keep it for inspection and use
-    // the backup.
+    // Parse the fallback before retiring a malformed primary. A temporary
+    // failure to read the fallback must leave both files in place.
+    final backup = await _tryRead(backupPath, decode);
     await _setAside();
-    return _tryRead(backupPath, decode);
+    return backup;
   }
 
   /// Persists [json]: temp file -> rotate valid previous into `.bak` -> rename.
@@ -98,20 +99,13 @@ final class AtomicDocument {
   ) async {
     // Future data is incompatible, not corrupt. Check both recovery sources
     // before changing any primary, backup or pre-existing temporary file.
-    for (final existing in [path, backupPath]) {
-      if (await fs.exists(existing)) {
-        await _tryRead(existing, (json) {
-          validate?.call(json);
-          return json;
-        });
-      }
-    }
+    final previous = await _tryRead(path, (json) {
+      validate?.call(json);
+      return json;
+    });
+    if (validate != null) await _checkVersion(backupPath, validate);
     await fs.writeText(tempPath, encoded);
     if (await fs.exists(path)) {
-      final previous = await _tryRead(path, (json) {
-        validate?.call(json);
-        return json;
-      });
       if (previous == null) {
         // Never rotate a corrupt primary over the last usable backup.
         await _setAside();
@@ -122,10 +116,15 @@ final class AtomicDocument {
     await fs.rename(tempPath, path);
   }
 
-  /// Removes the document and its companions.
-  Future<void> delete() => _serialize(_delete);
+  /// Removes the document and its companions. [validate] can prevent an
+  /// automatic deletion from touching a store owned by a newer app.
+  Future<void> delete({void Function(Map<String, Object?> json)? validate}) =>
+      _serialize(() => _delete(validate));
 
-  Future<void> _delete() async {
+  Future<void> _delete(
+    void Function(Map<String, Object?> json)? validate,
+  ) async {
+    if (validate != null) await _guardStoredVersions(validate);
     for (final p in <String>[path, tempPath, backupPath, corruptPath]) {
       if (await fs.exists(p)) {
         await fs.delete(p);
@@ -133,21 +132,30 @@ final class AtomicDocument {
     }
   }
 
+  Future<void> _guardStoredVersions(
+    void Function(Map<String, Object?> json) validate,
+  ) async {
+    await _checkVersion(path, validate);
+    await _checkVersion(backupPath, validate);
+  }
+
+  Future<void> _checkVersion(
+    String source,
+    void Function(Map<String, Object?> json) validate,
+  ) async {
+    await _tryRead(source, (json) {
+      validate(json);
+      return json;
+    });
+  }
+
   Future<T?> _tryRead<T>(
     String p,
     T Function(Map<String, Object?> json) decode,
   ) async {
-    final String? text;
     try {
-      text = await fs.readText(p);
-    } on Object catch (error) {
-      if (fs.isIoFailure(error)) return null;
-      rethrow;
-    }
-    if (text == null) {
-      return null;
-    }
-    try {
+      final text = await fs.readText(p);
+      if (text == null) return null;
       final decoded = jsonDecode(text);
       if (decoded is! Map<String, Object?>) return null;
       try {

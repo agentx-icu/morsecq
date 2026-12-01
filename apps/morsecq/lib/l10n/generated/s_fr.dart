@@ -3900,4 +3900,7 @@ class SFr extends S {
   String materialsImportUpdated(String stamp) {
     return 'Modifié le $stamp';
   }
+
+  @override
+  String get localWriteRetry => 'Impossible d’enregistrer vos modifications. Vérifiez le stockage local et réessayez.';
 }

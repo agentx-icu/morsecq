@@ -97,14 +97,15 @@ extension AdvancedLearning on TrainingCore {
 
   /// Frozen plan state for a comprehension or simulator activity.
   Future<PlanStep> startGoalPlanStep(PlanStep step) async {
-    final plan = todayPlan;
-    if (plan?.stepById(step.id) == null ||
-        (step.kind != PlanStepKind.comprehension &&
-            step.kind != PlanStepKind.qso)) {
-      throw StateError('not an advanced step of this profile');
-    }
-    final started = plan!.start(step.id);
-    await commitProgress((p) => p.withDailyPlan(started));
+    final started = await commitPlanStart(() {
+      final plan = todayPlan;
+      if (plan?.stepById(step.id) == null ||
+          (step.kind != PlanStepKind.comprehension &&
+              step.kind != PlanStepKind.qso)) {
+        throw StateError('not an advanced step of this profile');
+      }
+      return plan!.start(step.id);
+    });
     return started.stepById(step.id)!;
   }
 }

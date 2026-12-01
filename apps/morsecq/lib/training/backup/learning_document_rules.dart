@@ -1,9 +1,7 @@
 import 'package:morse_session/morse_session.dart';
 import 'package:morse_trainer/morse_trainer.dart';
 
-
-/// Which files of the `training/` directory a learning backup carries, and
-/// how each is checked before it is exported or restored.
+/// Validates the training documents used by the app and its learning backups.
 ///
 /// Names are paths relative to `training/`: the two typed stores and the
 /// `docs/<name>.json` documents of [FileTrainingDocStore]. A check throws
@@ -69,14 +67,14 @@ abstract final class LearningDocumentRules {
     if (name == null || !isKnown(path)) {
       throw FormatException('Unknown learning document $path');
     }
+    UnsupportedDataVersion.check(json['v'], supported: 1, document: path);
     switch (name) {
       case MaterialStore.doc || AudioMaterialStore.doc:
-        UnsupportedDataVersion.check(json['v'], supported: 1, document: path);
         _require(json['materials'] is List, path);
       case QsoPractice.stationDoc:
         QsoStation.fromJson(json);
       case TelegraphSessions.recallDoc:
-        _require(!TelegraphRecallStats.isNewer(json), path);
+        _require(json['entries'] is Map, path);
         TelegraphRecallStats.fromJson(json);
       case SendDetailStore.indexDoc:
         _require(json['entries'] is List, path);

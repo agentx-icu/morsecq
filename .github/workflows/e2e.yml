@@ -195,7 +195,8 @@ jobs:
     if: >-
       (!contains(fromJSON('["labeled", "unlabeled"]'), github.event.action) || contains(fromJSON('["ci:e2e", "ci:full"]'), github.event.label.name)) &&
       (github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, 'ci:e2e') || contains(github.event.pull_request.labels.*.name, 'ci:full'))))
-    timeout-minutes: 75
+    # Allow a cold build, four test files and simulator recovery on slower hosts.
+    timeout-minutes: 110
     # The arm64 pool repeatedly stalled after building the first simulator app.
     runs-on: macos-26-intel
     # Split the slower simulator builds across jobs with the same time limit.
@@ -224,6 +225,7 @@ jobs:
       - name: Boot an iPhone simulator
         run: |
           set -euo pipefail
+          command -v gtimeout >/dev/null || brew install coreutils
           udid="$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -237,7 +239,7 @@ jobs:
       - name: Real-UI tests (offline learning)
         env:
           E2E_SHARD: ${{ matrix.shard }}
-        run: bash tool/ci/run_integration_tests.sh -d "$SIM_UDID" --shard "$E2E_SHARD"
+        run: bash tool/ci/run_integration_tests.sh --ci-ios-simulator "$SIM_UDID" --shard "$E2E_SHARD"
 
   android:
     if: >-

@@ -5611,5 +5611,9 @@
   "workbenchAlignmentLegend": "Highlighted cells differ. A dot marks a missing character in that row.",
   "@workbenchAlignmentLegend": {"description": "Recording comparison: differences and placeholder dots in the two aligned rows"},
   "materialsImportUpdated": "Edited {stamp}",
-  "@materialsImportUpdated": {"description": "Conflict preview: timestamp when this version was last edited", "placeholders": {"stamp": {"type": "String"}}}
+  "@materialsImportUpdated": {"description": "Conflict preview: timestamp when this version was last edited", "placeholders": {"stamp": {"type": "String"}}},
+  "localWriteRetry": "Couldn't save your changes. Check local storage and try again.",
+  "@localWriteRetry": {
+    "description": "Recoverable local storage write failure in a plan, draft or app exit"
+  }
 }

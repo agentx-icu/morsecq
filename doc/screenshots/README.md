@@ -8,6 +8,8 @@ The Learn tab shows the next daily-plan exercise and the current Koch lesson. Op
 
 **Phone layout (430 × 932).** These frames render the real Learn and Reference widgets with seeded offline progress in the light theme. [Learn](compact/en/learn_home.png) · [Reference](compact/en/reference.png) · [Visual matrix run](https://github.com/agentx-icu/morsecq/actions/runs/45852365551)
 
+The [first-lesson audio retry screen](compact/en/first_lesson_audio_retry.png) shows the K/M trial after an output failure. The capture renders the first-lesson widget from `59ff029` at 430 × 932 with a simulated audio failure. The answer buttons stay disabled until the signal plays successfully.
+
 ## Platform captures
 
 The Linux, Windows and macOS galleries use the two-language screenshot walk for the redesigned app at `fe0d85a`. Each platform includes twelve scenes. Linux and Windows frames measure 1280 × 800, and macOS frames measure 1280 × 645. [Native capture run](https://github.com/agentx-icu/morsecq/actions/runs/45852365519)

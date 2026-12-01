@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "Geschätzte Dekodierung",
   "workbenchAlignedReference": "Referenzantwort",
   "workbenchAlignmentLegend": "Markierte Felder unterscheiden sich. Ein Punkt steht für ein fehlendes Zeichen in dieser Zeile.",
-  "materialsImportUpdated": "Bearbeitet am {stamp}"
+  "materialsImportUpdated": "Bearbeitet am {stamp}",
+  "localWriteRetry": "Die Änderungen konnten nicht gespeichert werden. Prüfe den lokalen Speicher und versuche es erneut."
 }

@@ -3946,4 +3946,7 @@ class SRu extends S {
   String materialsImportUpdated(String stamp) {
     return 'Изменено: $stamp';
   }
+
+  @override
+  String get localWriteRetry => 'Не удалось сохранить изменения. Проверьте локальное хранилище и повторите попытку.';
 }

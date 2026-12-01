@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "估算譯碼",
   "workbenchAlignedReference": "參考答案",
   "workbenchAlignmentLegend": "醒目標示表示字元有差異。「·」表示這一列缺少該字元。",
-  "materialsImportUpdated": "修改於 {stamp}"
+  "materialsImportUpdated": "修改於 {stamp}",
+  "localWriteRetry": "無法儲存變更。請檢查本機儲存空間後再試一次。"
 }

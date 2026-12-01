@@ -19,7 +19,7 @@ Choose the package for your platform and check it against the release's `SHA256S
 ## Start learning
 
 1. If Android shows a first-launch privacy prompt, review the policy and terms, then choose **Agree and continue** to open the app.
-2. In **Learn → Start here**, play the sound and select **I heard it**. The five-step first lesson introduces short and long signals, plays a worked example and asks you to distinguish K from M. [First lesson](doc/screenshots/linux/en/first_lesson.png)
+2. In **Learn → Start here**, play the sound and select **I heard it**. The five-step first lesson introduces short and long signals, plays a worked example and asks you to distinguish K from M. Wait for the signal to finish before answering. If playback fails, check the device’s audio output and select **Retry**. [First lesson](doc/screenshots/linux/en/first_lesson.png)
 3. Try a guided exercise. Its summary shows accuracy and the number of characters heard. Select **Take the lesson challenge** when you are ready to try the current Koch lesson independently. [Receive summary](doc/screenshots/linux/en/receive_summary.png)
 4. Continue with assessment, spaced review and simulated contacts (QSOs) with readiness hints. **Reference** contains the alphabet, a translator with Chinese telegraph codes, **Listen** and amateur-radio tools. **Me** contains training defaults, key setup, language and appearance.
 
@@ -41,8 +41,7 @@ Use Flutter **3.41.9** with Dart **3.11.5**. Install the tools for your target, 
 flutter doctor -v
 dart pub get --enforce-lockfile
 flutter devices
-cd apps/morsecq
-flutter run -d macos
+(cd apps/morsecq && flutter run -d macos)
 ```
 
 The [store and distribution matrix](doc/release/STORE_READINESS.md) records channel status, signing and device checks. On-demand branch and PR packages are for development. Tagged releases and store submissions follow the signing and approvals in that matrix. See the [F-Droid preparation guide](doc/release/F_DROID.md) for the deferred inclusion effort.

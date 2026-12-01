@@ -100,6 +100,14 @@ final class FileByteSource implements ByteSource {
   Future<void> close() => _closing ??= _tail.then((_) => _file.close());
 }
 
+/// Import could not restore the previous working path. Its old bytes remain
+/// in the staging directory and must not be read from the working path.
+final class RecordingRollbackFailure implements Exception {
+  const RecordingRollbackFailure(this.cause);
+
+  final Object cause;
+}
+
 /// Managed recordings stored in the local learning profile under
 /// `media/recordings/`. Material JSON exports contain metadata only.
 final class RecordingLibrary {
@@ -174,6 +182,7 @@ final class RecordingLibrary {
     await target.parent.create(recursive: true);
     final staging = await target.parent.createTemp('.importing-');
     final staged = File(p.join(staging.path, 'recording.wav'));
+    var cleanup = true;
     try {
       final path = picked.path;
       if (path != null) {
@@ -195,11 +204,29 @@ final class RecordingLibrary {
         await probe.close();
       }
       await beforeReplace?.call();
-      await staged.rename(target.path);
-      return await open(relativePath);
+      final previous = File(p.join(staging.path, 'previous.wav'));
+      final hadPrevious = await target.exists();
+      if (hadPrevious) await target.rename(previous.path);
+      try {
+        await staged.rename(target.path);
+        return await open(relativePath);
+      } on Object catch (error, stack) {
+        try {
+          if (hadPrevious) {
+            await previous.rename(target.path);
+          } else if (await target.exists()) {
+            await target.delete();
+          }
+        } on Object {
+          // Leave the original in staging if even the rollback is blocked.
+          cleanup = false;
+          Error.throwWithStackTrace(RecordingRollbackFailure(error), stack);
+        }
+        rethrow;
+      }
     } finally {
       try {
-        await staging.delete(recursive: true);
+        if (cleanup) await staging.delete(recursive: true);
       } on FileSystemException {
         // Cleanup must not mask the import result.
       }

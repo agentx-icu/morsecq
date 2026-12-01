@@ -10,6 +10,11 @@ extension _QsoScreenView on _QsoScreenState {
       breakpoint: 900,
       independentScroll: true,
       leading: [
+        if (_draftSaveFailed)
+          TextButton(
+            onPressed: () => unawaited(_saveDraft()),
+            child: Text(s.localWriteRetry),
+          ),
         Text(
           QsoLabels.task(s, _session.scenario, _session.stage),
           style: theme.textTheme.titleMedium,

@@ -10,7 +10,11 @@ extension ReceiveSessionRecording on TrainingCore {
   /// confusion) and, for lesson sessions, applies the Koch unlock rule.
   /// A session played under radio conditions (F11) is recorded with its
   /// scenario and earns activity only.
-  Future<ReceiveOutcome> recordReceiveSession(ReceiveSession session) {
+  /// [completesFirstLesson] saves the introductory milestone with its result.
+  Future<ReceiveOutcome> recordReceiveSession(
+    ReceiveSession session, {
+    bool completesFirstLesson = false,
+  }) {
     final score = session.finish();
     final reference = session.sourceRef;
     final retry = reference?.startsWith('mistake:') ?? false;
@@ -48,6 +52,7 @@ extension ReceiveSessionRecording on TrainingCore {
       countsTowardLesson: session.countsTowardLesson,
       conditions: session.conditions,
       mistakeNotebook: notebook,
+      completesFirstLesson: completesFirstLesson,
     );
   }
 }

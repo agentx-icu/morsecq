@@ -35,7 +35,7 @@ bash tool/ci/package_artifacts.sh --target ios
 
 ## 构建流水线与发布产物
 
-`.github/workflows/builds.yml` 在 PR 和 main/master 更新时只运行一次 Linux 分析与回归检查。完整平台构建需要当前 `ci:build`/`ci:full` PR 标签、手动执行或版本标签。分析、复杂度、分层、本地化、截图导入保护及所有包/应用测试是这些构建的前置门禁。所有五个平台均必须成功，标签才可生成草稿 Release。流水线输出 APK/AAB、IPA、macOS PKG/ZIP、Linux DEB/RPM/tar.gz、Windows MSI/ZIP 和 SHA256SUMS。已发布的安装包保持原样。
+`.github/workflows/builds.yml` 在 PR 和 main/master 更新时只运行一次 Linux 分析与回归检查。进入待审状态的 PR 带有 `ci:build` 或 `ci:full` 标签时，会构建全部五个平台。手动触发或推送版本标签也会运行这些构建。分析、复杂度、分层、本地化、截图导入保护及所有包/应用测试是这些构建的前置门禁。所有五个平台均必须成功，标签才可生成草稿 Release。流水线输出 APK/AAB、IPA、macOS PKG/ZIP、Linux DEB/RPM/tar.gz、Windows MSI/ZIP 和 SHA256SUMS。已发布的安装包保持原样。
 
 Apple CI 保留 Flutter SDK 缓存，关闭 Pub 缓存复用；macOS 构建及界面测试前仅清理 flutter_soloud 的 CMake 生成文件，iOS 构建清理对应平台的生成文件，避免在不同 Xcode 主机镜像间复用绝对编译器路径。本地切换 Xcode 后，可在重新构建前执行 `bash tool/ci/clean_apple_plugin_cache.sh macos` 或 `ios`。
 
@@ -113,7 +113,7 @@ Widget 测试或直接启动 app bundle 不证明安装升级已验证。
 | Android | `MORSECQ_ANDROID_UPLOAD_CERT_SHA256`、显式 `MORSECQ_BUNDLETOOL_JAR` 和可执行 `MORSECQ_APKANALYZER` 路径；缺检查工具直接拒绝。复制前重查最终 manifest/ABI/16 KB；APK/AAB 须匹配预期 upload 证书，拒绝 debug。JDK17 `JarFile` 逐条读至 EOF 验证签名者，不依赖 manifest 的 ZIP 顺序；未签名/篡改/重复条目拒绝。PR 构建亦保留开发 AAB 签名报告。tag CI 需 repository variable `ANDROID_UPLOAD_CERT_SHA256` 及已有四个签名 secrets；Play 分发指纹另记。 |
 | iOS / Linux | 拒绝通用发行标志：iOS 用独立 App Store 签名导出，Linux 仓库信任/签名与更新为所有者发布工作，仍可生成开发包。 |
 
-配置真实 `MORSECQ_APPLE_TEAM_ID` 后用所有者 Xcode signing/export 参数运行 `bash tool/build_ios_store.sh`。导出后解包实际 IPA，检查设备 payload/隐私、distribution 签名/Team 和 App Store provisioning（无开发/ad-hoc 设备列表），生成 `build/evidence/ios-store.json`，不提交商店。CI 未签名 IPA 不是此导出包。
+配置真实 `MORSECQ_APPLE_TEAM_ID` 后用所有者 Xcode signing/export 参数运行 `bash tool/build_ios_store.sh`。导出后解包实际 IPA，检查设备 payload/隐私、distribution 签名/Team 和 App Store provisioning（无开发/ad-hoc 设备列表），请在脚本打印的输出目录中查看 `export-evidence/distribution.json`。默认输出到 `build/ios/store-readiness/` 下的新目录，由发布负责人另行提交已验证的 IPA。
 
 发布前记录最终哈希和上一签名版本，按选定渠道以普通用户测试干净安装、带学习数据升级、授权拒绝/撤销和卸载。凭据、身份/地区/文案/权利与后台声明没有证据前仍是所有者阻塞项。
 

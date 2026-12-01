@@ -2,6 +2,7 @@ import 'package:morse_trainer/morse_trainer.dart';
 import 'package:morse_core/morse_core.dart';
 
 import 'drill_catalog.dart';
+import 'exercise_outcome.dart';
 import 'send_session.dart';
 import 'training_core.dart';
 import 'guided_send.dart';
@@ -65,5 +66,30 @@ extension SendPracticeStart on TrainingCore {
       now: now,
       lesson: currentLesson,
     );
+  }
+
+  /// Credits a finished send session to history, streak and the daily goal.
+  ///
+  /// Sending accuracy is a different skill from copying, so the per-symbol
+  /// receive statistics, SRS boxes and confusion matrix are left untouched;
+  /// only the history entry (and the streak derived from it) is added.
+  Future<SendOutcome> recordSendSession(
+    SendSession session, {
+    String? detailRef,
+  }) async {
+    final score = session.scoreForHistory();
+    final outcome = await recordExercise(
+      score: score,
+      id: session.id,
+      source: ExerciseSource.send,
+      assistance: const <Assistance>{},
+      answered: session.hasInput,
+      lesson: session.lesson,
+      timing: session.nominalTiming,
+      active: session.activeElapsed,
+      planStepId: session.planStepId,
+      detailRef: detailRef,
+    );
+    return SendOutcome(score: score, saved: outcome.saved);
   }
 }
