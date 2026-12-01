@@ -802,7 +802,9 @@ class SDe extends S {
   String get learnLessonPassed => 'Lektion bestanden';
 
   @override
-  String get learnLessonNotPassed => 'Bleib dran: 90 % schalten die nächste Lektion frei';
+  String learnLessonNotPassed(String accuracy) {
+    return 'Gesamtgenauigkeit unter $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => 'Wiederholung gespeichert';
@@ -2837,6 +2839,9 @@ class SDe extends S {
   String get learnVerdictPracticeHint => 'Freies Üben aktualisiert Statistik und Wiederholung. Bestehe die selbstständige Prüfung der aktuellen Lektion, um weiterzukommen.';
 
   @override
+  String get learnVerdictGuidedPracticeHint => 'Geführtes Üben aktualisiert Statistik und Wiederholung. Bestehe die selbstständige Prüfung der aktuellen Lektion, um weiterzukommen.';
+
+  @override
   String get learnVerdictCourseComplete => 'Letzte Prüfung bestanden: Der ganze Zeichenkurs gehört dir.';
 
   @override
@@ -2868,7 +2873,7 @@ class SDe extends S {
   String get learnVerdictNewSymbolWeakHint => 'Der Rest war gut; das neue Zeichen entscheidet die Lektion. Höre es gegen seinen Nachbarn und übe es vor der nächsten Prüfung.';
 
   @override
-  String get learnVerdictBelowAccuracyHint => 'Insgesamt unter 90 %. Eine kurze Übung mit den schwachen Zeichen unten, dann die Prüfung noch einmal.';
+  String get learnVerdictBelowAccuracyHint => 'Jedes neue Zeichen muss die Anforderungen einzeln erfüllen. Prüfe unten die Zahl der Versuche und die Genauigkeit. Übe dann die schwachen Zeichen und versuche es erneut.';
 
   @override
   String get learnDrillWeak => 'Schwache Zeichen üben';
@@ -3865,6 +3870,21 @@ class SDe extends S {
 
   @override
   String get workbenchRelinkMismatch => 'Diese WAV-Datei ist für mindestens einen Ausschnitt zu kurz oder hat eine andere Abtastrate oder Kanalzahl. Wähle die ursprünglich importierte WAV-Datei.';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'Die WAV-Datei muss mindestens $minimum Sekunden umfassen. Die ausgewählte Datei ist $actual Sekunden lang.';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return 'Gespeicherte Abtastrate: $expected Hz. Ausgewählte WAV-Datei: $actual Hz.';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return 'Gespeicherte Kanalanzahl: $expected. Ausgewählte WAV-Datei: $actual.';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

@@ -803,7 +803,9 @@ class SPt extends S {
   String get learnLessonPassed => 'Lição concluída';
 
   @override
-  String get learnLessonNotPassed => 'Continue praticando: 90% desbloqueia o próximo caractere';
+  String learnLessonNotPassed(String accuracy) {
+    return 'Precisão geral abaixo de $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => 'Revisão registrada';
@@ -2838,6 +2840,9 @@ class SPt extends S {
   String get learnVerdictPracticeHint => 'A prática livre atualiza as estatísticas e a revisão. Passe no desafio independente da lição atual para avançar.';
 
   @override
+  String get learnVerdictGuidedPracticeHint => 'A prática guiada atualiza as estatísticas e a revisão. Passe no desafio independente da lição atual para avançar.';
+
+  @override
   String get learnVerdictCourseComplete => 'Desafio final passado: todo o curso de caracteres é seu.';
 
   @override
@@ -2869,7 +2874,7 @@ class SPt extends S {
   String get learnVerdictNewSymbolWeakHint => 'O resto esteve bem; o símbolo novo decide a lição. Ouça-o contra o vizinho e treine-o antes do próximo desafio.';
 
   @override
-  String get learnVerdictBelowAccuracyHint => 'Abaixo de 90% no total. Um exercício curto com os símbolos fracos abaixo e volte a tentar o desafio.';
+  String get learnVerdictBelowAccuracyHint => 'Cada caractere novo precisa atingir os critérios individualmente. Confira abaixo o número de tentativas e a precisão exigidos, pratique os caracteres mais difíceis e tente novamente.';
 
   @override
   String get learnDrillWeak => 'Treinar símbolos fracos';
@@ -3866,6 +3871,21 @@ class SPt extends S {
 
   @override
   String get workbenchRelinkMismatch => 'Este WAV é curto demais para algum trecho ou tem outra taxa de amostragem ou número de canais. Escolha o WAV importado originalmente.';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'O WAV precisa durar pelo menos $minimum segundos. O WAV selecionado dura $actual segundos.';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return 'Taxa de amostragem salva: $expected Hz. WAV selecionado: $actual Hz.';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return 'Número de canais salvo: $expected. WAV selecionado: $actual.';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

@@ -802,7 +802,9 @@ class SEs extends S {
   String get learnLessonPassed => 'Lección superada';
 
   @override
-  String get learnLessonNotPassed => 'Sigue practicando: el 90% desbloquea el siguiente carácter';
+  String learnLessonNotPassed(String accuracy) {
+    return 'Precisión general inferior al $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => 'Repaso registrado';
@@ -2837,6 +2839,9 @@ class SEs extends S {
   String get learnVerdictPracticeHint => 'La práctica libre actualiza las estadísticas y el repaso. Supera el reto independiente de la lección actual para avanzar.';
 
   @override
+  String get learnVerdictGuidedPracticeHint => 'La práctica guiada actualiza las estadísticas y el repaso. Supera el reto independiente de la lección actual para avanzar.';
+
+  @override
   String get learnVerdictCourseComplete => 'Último reto superado: todo el curso de caracteres es tuyo.';
 
   @override
@@ -2868,7 +2873,7 @@ class SEs extends S {
   String get learnVerdictNewSymbolWeakHint => 'El resto estuvo bien; el símbolo nuevo decide la lección. Escúchalo frente a su vecino y practícalo antes del próximo reto.';
 
   @override
-  String get learnVerdictBelowAccuracyHint => 'Menos del 90 % en total. Un ejercicio corto con los símbolos débiles de abajo y vuelve a intentar el reto.';
+  String get learnVerdictBelowAccuracyHint => 'Cada carácter nuevo debe cumplir los requisitos por separado. Consulta abajo el número de intentos y la precisión exigidos. Practica los caracteres que te cuestan y vuelve a intentarlo.';
 
   @override
   String get learnDrillWeak => 'Practicar símbolos débiles';
@@ -3865,6 +3870,21 @@ class SEs extends S {
 
   @override
   String get workbenchRelinkMismatch => 'Este WAV es demasiado corto para algún fragmento o tiene otra frecuencia de muestreo o número de canales. Selecciona el WAV original.';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'El WAV debe durar al menos $minimum segundos. El archivo seleccionado dura $actual segundos.';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return 'Frecuencia de muestreo guardada: $expected Hz. WAV seleccionado: $actual Hz.';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return 'Número de canales guardado: $expected. WAV seleccionado: $actual.';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

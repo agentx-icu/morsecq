@@ -785,7 +785,9 @@ class SZh extends S {
   String get learnLessonPassed => '本课通过';
 
   @override
-  String get learnLessonNotPassed => '继续加油：正确率达 90% 即可解锁下一个字符';
+  String learnLessonNotPassed(String accuracy) {
+    return '总体正确率低于 $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => '复习已记录';
@@ -2815,6 +2817,9 @@ class SZh extends S {
   String get learnVerdictPracticeHint => '自由练习会更新统计和复习。通过本课的独立挑战后即可推进课程。';
 
   @override
+  String get learnVerdictGuidedPracticeHint => '辅助练习会更新统计和复习。通过本课的独立挑战后即可推进课程。';
+
+  @override
   String get learnVerdictCourseComplete => '最后一课挑战通过：整个字符课程已完成。';
 
   @override
@@ -2846,7 +2851,7 @@ class SZh extends S {
   String get learnVerdictNewSymbolWeakHint => '其余都不错；新字符决定本课结果。先听它和相近字符的对比，再练一练，然后重新挑战。';
 
   @override
-  String get learnVerdictBelowAccuracyHint => '总体正确率低于 90%。先针对下面的薄弱字符做个简短练习，再重新挑战。';
+  String get learnVerdictBelowAccuracyHint => '每个新字符也须单独达标。请查看下方的作答次数与正确率要求，练习薄弱字符后再挑战。';
 
   @override
   String get learnDrillWeak => '练习薄弱字符';
@@ -3845,6 +3850,21 @@ class SZh extends S {
   String get workbenchRelinkMismatch => '这个 WAV 无法覆盖所有关联片段的时长，或采样率、声道数不符。请选择当初导入的 WAV 文件。';
 
   @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'WAV 至少需要 $minimum 秒才能覆盖全部关联片段。所选 WAV 为 $actual 秒。';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return '保存的采样率为 $expected Hz。所选 WAV 为 $actual Hz。';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return '保存的声道数为 $expected。所选 WAV 为 $actual。';
+  }
+
+  @override
   String workbenchRelinkShared(int count) {
     return '此 WAV 由 $count 个片段共用。重新关联后会一起恢复。';
   }
@@ -4663,7 +4683,9 @@ class SZhHant extends SZh {
   String get learnLessonPassed => '本課通過';
 
   @override
-  String get learnLessonNotPassed => '繼續加油：正確率達 90% 即可解鎖下一個字元';
+  String learnLessonNotPassed(String accuracy) {
+    return '整體正確率低於 $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => '複習已紀錄';
@@ -6693,6 +6715,9 @@ class SZhHant extends SZh {
   String get learnVerdictPracticeHint => '自由練習會更新統計和複習。通過本課的獨立挑戰後即可推進課程。';
 
   @override
+  String get learnVerdictGuidedPracticeHint => '輔助練習會更新統計和複習。通過本課的獨立挑戰後即可推進課程。';
+
+  @override
   String get learnVerdictCourseComplete => '最後一課挑戰通過：整個字元課程已完成。';
 
   @override
@@ -6724,7 +6749,7 @@ class SZhHant extends SZh {
   String get learnVerdictNewSymbolWeakHint => '其餘都不錯；新字元決定本課結果。先聽它和相近字元的對比，再練一練，然後重新挑戰。';
 
   @override
-  String get learnVerdictBelowAccuracyHint => '總體正確率低於 90%。先針對下面的薄弱字元做個簡短練習，再重新挑戰。';
+  String get learnVerdictBelowAccuracyHint => '每個新字元也須個別達標。請查看下方的作答次數與正確率要求，練習薄弱字元後再挑戰。';
 
   @override
   String get learnDrillWeak => '練習薄弱字元';
@@ -7721,6 +7746,21 @@ class SZhHant extends SZh {
 
   @override
   String get workbenchRelinkMismatch => '這個 WAV 無法涵蓋所有關聯片段的長度，或取樣率、聲道數不符。請選擇最初匯入的 WAV 檔。';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'WAV 至少需要 $minimum 秒才能涵蓋所有關聯片段。所選 WAV 為 $actual 秒。';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return '儲存的取樣率為 $expected Hz。所選 WAV 為 $actual Hz。';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return '儲存的聲道數為 $expected。所選 WAV 為 $actual。';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

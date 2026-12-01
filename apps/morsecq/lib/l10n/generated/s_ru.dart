@@ -840,7 +840,9 @@ class SRu extends S {
   String get learnLessonPassed => 'Урок пройден';
 
   @override
-  String get learnLessonNotPassed => 'Продолжайте: точность 90% откроет следующий символ';
+  String learnLessonNotPassed(String accuracy) {
+    return 'Общая точность ниже $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => 'Повторение записано';
@@ -2884,6 +2886,9 @@ class SRu extends S {
   String get learnVerdictPracticeHint => 'Свободная практика обновляет статистику и повторение. Чтобы продвинуться, пройдите самостоятельное испытание текущего урока.';
 
   @override
+  String get learnVerdictGuidedPracticeHint => 'Тренировка с подсказками обновляет статистику и повторение. Чтобы продвинуться, пройдите самостоятельное испытание текущего урока.';
+
+  @override
   String get learnVerdictCourseComplete => 'Последнее испытание пройдено: весь курс символов освоен.';
 
   @override
@@ -2915,7 +2920,7 @@ class SRu extends S {
   String get learnVerdictNewSymbolWeakHint => 'Остальное было хорошо; урок решает новый символ. Послушайте его рядом с похожим и потренируйте перед следующим испытанием.';
 
   @override
-  String get learnVerdictBelowAccuracyHint => 'В целом ниже 90 %. Короткая тренировка слабых символов ниже — и снова на испытание.';
+  String get learnVerdictBelowAccuracyHint => 'Каждый новый знак должен соответствовать требованиям отдельно. Проверьте ниже требования к числу попыток и точности, потренируйте трудные знаки и повторите испытание.';
 
   @override
   String get learnDrillWeak => 'Тренировать слабые символы';
@@ -3912,6 +3917,21 @@ class SRu extends S {
 
   @override
   String get workbenchRelinkMismatch => 'Этот WAV слишком короткий хотя бы для одного фрагмента либо отличается частотой дискретизации или числом каналов. Выберите исходный WAV.';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'Необходимая длительность WAV — не менее $minimum с. Длительность выбранного WAV — $actual с.';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return 'Сохранённая частота дискретизации: $expected Гц. Выбранный WAV: $actual Гц.';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return 'Сохранённое число каналов: $expected. Выбранный WAV: $actual.';
+  }
 
   @override
   String workbenchRelinkShared(int count) {
