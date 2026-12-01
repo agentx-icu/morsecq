@@ -59,10 +59,11 @@ final class LocalDiagnostics {
   }
 
   /// Called only after the desktop instance owns the data directory.
-  static Future<void> initialize() async {
+  static Future<void> initialize({Directory? supportDirectory}) async {
     if (_current != null) return;
     try {
-      final root = await getMorseCqApplicationSupportDirectory();
+      final root =
+          supportDirectory ?? await getMorseCqApplicationSupportDirectory();
       final log = LocalDiagnostics(File('${root.path}/logs/errors.log'));
       log._prepareFiles();
       _current = log;

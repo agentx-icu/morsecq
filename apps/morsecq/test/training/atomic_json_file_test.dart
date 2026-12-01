@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:morsecq/training/atomic_json_file.dart';
@@ -14,6 +16,38 @@ void main() {
 
   tearDown(() async {
     await directory.delete(recursive: true);
+  });
+
+  test(
+    'a transient read failure does not retire a real primary file',
+    () async {
+      final document = AtomicJsonFile(file);
+      await document.write({'value': 1});
+      await document.write({'value': 2});
+      final parent = Zone.current;
+      await expectLater(
+        IOOverrides.runZoned(
+          document.read,
+          createFile: (path) {
+            final real = parent.run(() => File(path));
+            return path == file.path ? _RefuseRead(real) : real;
+          },
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(await document.read(), {'value': 2});
+      expect(await document.corruptFile.exists(), isFalse);
+      expect(await AtomicJsonFile(document.backupFile).read(), {'value': 1});
+    },
+  );
+
+  test('invalid UTF-8 still falls back to the backup', () async {
+    final document = AtomicJsonFile(file);
+    await document.write({'value': 1});
+    await document.write({'value': 2});
+    await file.writeAsBytes([0xff]);
+    expect(await document.read(), {'value': 1});
+    expect(await document.corruptFile.readAsBytes(), [0xff]);
   });
 
   test(
@@ -70,4 +104,28 @@ void main() {
 
     expect(await store.read(), <String, Object?>{'value': 2});
   });
+}
+
+final class _RefuseRead implements File {
+  const _RefuseRead(this.file);
+  final File file;
+
+  @override
+  String get path => file.path;
+
+  @override
+  File get absolute => this;
+
+  @override
+  Future<bool> exists() => file.exists();
+
+  @override
+  Future<File> rename(String destination) => file.rename(destination);
+
+  @override
+  Future<Uint8List> readAsBytes() async =>
+      throw const FileSystemException('Synthetic read failure');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

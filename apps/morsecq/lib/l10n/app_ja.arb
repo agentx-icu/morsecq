@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "推定復号結果",
   "workbenchAlignedReference": "参照解答",
   "workbenchAlignmentLegend": "強調された枠は差分です。「·」はその行にない文字を表します。",
-  "materialsImportUpdated": "更新：{stamp}"
+  "materialsImportUpdated": "更新：{stamp}",
+  "localWriteRetry": "変更を保存できませんでした。端末のストレージを確認して、もう一度お試しください。"
 }

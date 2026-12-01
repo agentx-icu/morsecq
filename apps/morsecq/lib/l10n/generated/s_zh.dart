@@ -3877,6 +3877,9 @@ class SZh extends S {
   String materialsImportUpdated(String stamp) {
     return '修改于 $stamp';
   }
+
+  @override
+  String get localWriteRetry => '无法保存更改。请检查本地存储后重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7752,4 +7755,7 @@ class SZhHant extends SZh {
   String materialsImportUpdated(String stamp) {
     return '修改於 $stamp';
   }
+
+  @override
+  String get localWriteRetry => '無法儲存變更。請檢查本機儲存空間後再試一次。';
 }

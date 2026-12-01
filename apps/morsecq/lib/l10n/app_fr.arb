@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "Décodage estimé",
   "workbenchAlignedReference": "Réponse de référence",
   "workbenchAlignmentLegend": "Les cases surlignées diffèrent. Un point indique un caractère manquant dans cette ligne.",
-  "materialsImportUpdated": "Modifié le {stamp}"
+  "materialsImportUpdated": "Modifié le {stamp}",
+  "localWriteRetry": "Impossible d’enregistrer vos modifications. Vérifiez le stockage local et réessayez."
 }

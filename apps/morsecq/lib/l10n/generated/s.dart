@@ -6829,6 +6829,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Edited {stamp}'**
   String materialsImportUpdated(String stamp);
+
+  /// Recoverable local storage write failure in a plan, draft or app exit
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your changes. Check local storage and try again.'**
+  String get localWriteRetry;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

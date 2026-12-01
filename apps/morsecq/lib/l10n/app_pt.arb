@@ -1156,5 +1156,6 @@
   "workbenchAlignedEstimate": "Estimativa do decodificador",
   "workbenchAlignedReference": "Resposta de referência",
   "workbenchAlignmentLegend": "As células destacadas são diferentes. O ponto indica um caractere ausente nessa linha.",
-  "materialsImportUpdated": "Editado em {stamp}"
+  "materialsImportUpdated": "Editado em {stamp}",
+  "localWriteRetry": "Não foi possível guardar as alterações. Verifique o armazenamento local e tente novamente."
 }

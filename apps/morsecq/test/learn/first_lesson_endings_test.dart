@@ -89,6 +89,7 @@ Future<void> _toTrials(WidgetTester tester) async {
 Future<void> _toNext(WidgetTester tester, _Lesson l, {int wrong = 0}) async {
   await _toTrials(tester);
   for (var i = 0; i < 6; i++) {
+    await _finishSound(tester, l);
     final target = l.trials.currentDrill.text;
     final answer = i < wrong ? (target == 'K' ? 'M' : 'K') : target;
     await _tapKey(tester, 'trial-$answer');

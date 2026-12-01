@@ -8,6 +8,7 @@ import '../diagnostics/local_diagnostics.dart';
 import 'desktop_diagnostics.dart';
 import '../l10n/generated/s.dart';
 import 'desktop_platform.dart';
+import 'desktop_window_startup.dart';
 import 'screen_api.dart';
 import 'tray_api.dart';
 import 'tray_host_watch.dart';
@@ -143,19 +144,14 @@ class DesktopShellController extends ChangeNotifier
     final target = (saved ?? WindowBounds.centered(config.defaultSize, primary))
         .fitTo(areas, minSize);
 
-    _window.setEventHandler(this);
-    // Intercept close to persist bounds and run onBeforeQuit.
-    await _window.setPreventClose(true);
-    await _window.waitUntilReadyToShow(
+    await openDesktopWindow(
+      _window,
+      handler: this,
       title: windowTitle,
       minimumSize: minSize,
-      size: target.rect.size,
+      bounds: target,
     );
     _normalBounds = target.rect;
-    await _window.setBounds(target.rect);
-    await _window.show();
-    await _window.focus();
-    if (target.maximized) await _window.maximize();
     _windowVisible = true;
     _active = true;
     await _initTray();

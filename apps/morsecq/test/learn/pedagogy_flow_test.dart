@@ -337,6 +337,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(en.firstLessonTrialsTitle), findsOneWidget);
       for (var i = 0; i < 6; i++) {
+        playback.clock.advance(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
         final target = trials.currentDrill.text;
         await tester.ensureVisible(
           find.byKey(ValueKey<String>('trial-$target')),
@@ -628,6 +630,8 @@ void main() {
         await tester.tap(
           find.byKey(const ValueKey('first-lesson-continue-trials')),
         );
+        await tester.pumpAndSettle();
+        playback.clock.advance(const Duration(seconds: 10));
         await tester.pumpAndSettle();
         final target = trials.currentDrill.text;
         await tester.ensureVisible(

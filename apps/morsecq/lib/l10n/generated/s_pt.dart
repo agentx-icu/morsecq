@@ -3900,4 +3900,7 @@ class SPt extends S {
   String materialsImportUpdated(String stamp) {
     return 'Editado em $stamp';
   }
+
+  @override
+  String get localWriteRetry => 'Não foi possível guardar as alterações. Verifique o armazenamento local e tente novamente.';
 }

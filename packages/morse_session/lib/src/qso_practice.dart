@@ -112,9 +112,9 @@ extension QsoPractice on TrainingCore {
     'typedReply': typedReply,
     'pendingWasTyped': pendingWasTyped,
     'activeMs': active.inMilliseconds,
-  });
+  }, retryOnFlush: true);
 
-  Future<void> discardQsoDraft() => deleteDoc(draftDoc);
+  Future<void> discardQsoDraft() => deleteDoc(draftDoc, retryOnFlush: true);
 
   /// Parked finished QSOs, one document each (`qso_finished_<seed>`).
   static const String finishedPrefix = 'qso_finished_';

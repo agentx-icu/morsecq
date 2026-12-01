@@ -3,8 +3,45 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:morsecq/desktop/desktop_instance.dart';
 
 void main() {
+  test('a lock with no reachable owner reports a retryable failure', () async {
+    final dir = await Directory.systemTemp.createTemp('desktop_unconfirmed_');
+    final script = File(
+      'test/desktop/helpers/desktop_instance_probe.dart',
+    ).absolute.path;
+    final holder = await Process.start('dart', [
+      script,
+      dir.path,
+      '--lock-only',
+    ]);
+    final messages = StreamIterator(
+      holder.stdout.transform(utf8.decoder).transform(const LineSplitter()),
+    );
+    try {
+      expect(
+        await messages.moveNext().timeout(const Duration(seconds: 10)),
+        isTrue,
+      );
+      expect(messages.current, 'locked');
+      await expectLater(
+        DesktopInstance.acquire(dir),
+        throwsA(isA<FileSystemException>()),
+      );
+      holder.stdin.writeln('close');
+      expect(await holder.exitCode, 0);
+      final acquired = await DesktopInstance.acquire(dir);
+      expect(acquired, isNotNull);
+      await acquired!.close();
+    } finally {
+      holder.kill();
+      await holder.exitCode;
+      await messages.cancel();
+      await dir.delete(recursive: true);
+    }
+  });
+
   test(
     'second process activates owner; crash releases ownership',
     () async {

@@ -3877,4 +3877,7 @@ class SJa extends S {
   String materialsImportUpdated(String stamp) {
     return '更新：$stamp';
   }
+
+  @override
+  String get localWriteRetry => '変更を保存できませんでした。端末のストレージを確認して、もう一度お試しください。';
 }

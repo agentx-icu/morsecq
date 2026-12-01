@@ -3898,4 +3898,7 @@ class SEn extends S {
   String materialsImportUpdated(String stamp) {
     return 'Edited $stamp';
   }
+
+  @override
+  String get localWriteRetry => 'Couldn\'t save your changes. Check local storage and try again.';
 }

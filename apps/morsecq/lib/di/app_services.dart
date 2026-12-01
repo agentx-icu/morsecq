@@ -14,11 +14,13 @@ final class AppServices with WidgetsBindingObserver {
     required LocaleController locale,
     required this.flush,
     this.desktopShell,
+    this.onExitSaveFailure,
     BackgroundTaskApi? backgroundTasks,
   }) : strings = StringsResolver(locale),
        _background = backgroundTasks ?? const NoopBackgroundTaskApi();
   final Future<void> Function() flush;
   final DesktopShellController? desktopShell;
+  final VoidCallback? onExitSaveFailure;
   final StringsResolver strings;
   final BackgroundTaskApi _background;
   static const _activation = MethodChannel('morsecq/desktop_activation');
@@ -30,7 +32,7 @@ final class AppServices with WidgetsBindingObserver {
     _started = true;
     WidgetsBinding.instance.addObserver(this);
     strings.addListener(_onStringsChanged);
-    desktopShell?.addBeforeQuitListener(flush);
+    desktopShell?.addBeforeQuitListener(_flushBeforeQuit);
     _onStringsChanged();
     if (desktopShell != null) {
       _activation.setMethodCallHandler((call) async {
@@ -76,6 +78,15 @@ final class AppServices with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _flushBeforeQuit() async {
+    try {
+      await flush().timeout(const Duration(seconds: 5));
+    } on Object {
+      onExitSaveFailure?.call();
+      rethrow;
+    }
+  }
+
   @override
   Future<AppExitResponse> didRequestAppExit() async {
     try {
@@ -86,6 +97,7 @@ final class AppServices with WidgetsBindingObserver {
       return AppExitResponse.exit;
     } on Object catch (error) {
       LocalDiagnostics.report(DiagnosticContext.applicationExitSave, error);
+      onExitSaveFailure?.call();
       return AppExitResponse.cancel;
     }
   }
@@ -93,7 +105,7 @@ final class AppServices with WidgetsBindingObserver {
   void dispose() {
     if (desktopShell != null) _activation.setMethodCallHandler(null);
     WidgetsBinding.instance.removeObserver(this);
-    desktopShell?.removeBeforeQuitListener(flush);
+    desktopShell?.removeBeforeQuitListener(_flushBeforeQuit);
     strings.removeListener(_onStringsChanged);
     strings.dispose();
   }

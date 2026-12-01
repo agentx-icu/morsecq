@@ -1169,5 +1169,6 @@
   "workbenchAlignedEstimate": "估算译码",
   "workbenchAlignedReference": "参考答案",
   "workbenchAlignmentLegend": "高亮表示字符有差异。「·」表示这一行缺少该字符。",
-  "materialsImportUpdated": "修改于 {stamp}"
+  "materialsImportUpdated": "修改于 {stamp}",
+  "localWriteRetry": "无法保存更改。请检查本地存储后重试。"
 }

@@ -3899,4 +3899,7 @@ class SEs extends S {
   String materialsImportUpdated(String stamp) {
     return 'Editado el $stamp';
   }
+
+  @override
+  String get localWriteRetry => 'No se pudieron guardar los cambios. Revisa el almacenamiento local y vuelve a intentarlo.';
 }

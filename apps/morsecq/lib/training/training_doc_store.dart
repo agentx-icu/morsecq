@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:morse_session/morse_session.dart';
 import 'package:path/path.dart' as p;
-import 'package:morse_trainer/morse_trainer.dart';
 
 import 'atomic_json_file.dart';
+import 'backup/learning_document_rules.dart';
 
 export 'package:morse_session/morse_session.dart'
     show InMemoryTrainingDocStore, TrainingDocStore;
@@ -31,34 +31,32 @@ final class FileTrainingDocStore implements TrainingDocStore {
     return AtomicJsonFile(File(p.join(directory.path, '$name.json')));
   }
 
-  static void _checkVersion(String name, Map<String, Object?> json) {
-    if (const {
-      'materials',
-      'audio_materials',
-      'telegraph_recall',
-    }.contains(name)) {
-      UnsupportedDataVersion.check(json['v'], supported: 1, document: name);
+  static void _checkDocument(String name, Map<String, Object?> json) {
+    final path = LearningDocumentRules.docPath(name);
+    if (LearningDocumentRules.isKnown(path)) {
+      LearningDocumentRules.check(path, json);
     }
   }
 
   @override
   Future<Map<String, Object?>?> read(String name) =>
       _file(name).readDecoded((json) {
-        _checkVersion(name, json);
+        _checkDocument(name, json);
         return json;
       });
 
   @override
   Future<void> write(String name, Map<String, Object?> json) async {
     await directory.create(recursive: true);
-    _checkVersion(name, json);
+    _checkDocument(name, json);
     await _file(
       name,
-    ).write(json, validate: (existing) => _checkVersion(name, existing));
+    ).write(json, validate: (existing) => _checkDocument(name, existing));
   }
 
   @override
-  Future<void> delete(String name) => _file(name).delete();
+  Future<void> delete(String name) =>
+      _file(name).delete(validate: (json) => _checkDocument(name, json));
 
   @override
   Future<List<String>> names() async {

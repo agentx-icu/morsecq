@@ -26,7 +26,7 @@ extension _FirstLessonViews on _FirstLessonScreenState {
           ),
         ),
       ),
-      if (_heardNothing)
+      if (_heardNothing || _audioFailed)
         NoSoundCard(
           flash: _c.settings.flashEnabled,
           haptic: _c.settings.hapticEnabled,
@@ -108,11 +108,13 @@ extension _FirstLessonViews on _FirstLessonScreenState {
     round: _lastRound,
     choices: _pair,
     ready: _playback != null && !_changingPace,
+    canAnswer: _canAnswer,
+    audioFailed: _audioFailed,
     recording: _recording,
     beginnerPace: _beginnerPace,
     onAnswer: _answer,
-    onReplay: _replayTrial,
-    onSlowReplay: () => _replayTrial(slow: true),
+    onReplay: () => unawaited(_replayTrial()),
+    onSlowReplay: () => unawaited(_replayTrial(slow: true)),
     onCompare: _playText,
     onNext: () => unawaited(_nextTrial()),
     onPace: (v) => unawaited(_setBeginnerPace(v)),

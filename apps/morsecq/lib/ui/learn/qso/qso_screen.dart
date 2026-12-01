@@ -95,6 +95,7 @@ class _QsoScreenState extends State<QsoScreen> with WidgetsBindingObserver {
   late bool _initialRemotePending =
       widget.resumed == null && _session.learnerTurns == 0;
   bool _recorded = false;
+  bool _draftSaveFailed = false;
   bool _disposed = false;
   Timer? _draftCheckpoint;
   QsoHint? _hint;
@@ -256,8 +257,13 @@ class _QsoScreenState extends State<QsoScreen> with WidgetsBindingObserver {
         pendingWasTyped: _pendingWasTyped,
         active: _activeTotal,
       );
+      if (!_disposed && _draftSaveFailed) {
+        setState(() => _draftSaveFailed = false);
+      }
     } on Object {
-      // A lost draft only costs the resume option.
+      if (!_disposed && !_draftSaveFailed) {
+        setState(() => _draftSaveFailed = true);
+      }
     }
   }
 

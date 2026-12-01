@@ -142,9 +142,7 @@ extension TrainingPlan on TrainingCore {
         step.kind == PlanStepKind.qso) {
       throw StateError('${step.kind.name} steps are not receive sessions');
     }
-    final started = _ownPlan(step).start(step.id);
-    await commitProgress((p) => p.withDailyPlan(started));
-    final plan = started;
+    final plan = await commitPlanStart(() => _ownPlan(step).start(step.id));
     final frozen = plan.stepById(step.id)!;
     final effective = DailyPlanBuilder.effectiveStep(frozen, currentLesson);
     // The step's own seed and pool fix its content: reopening the step
@@ -205,16 +203,14 @@ extension TrainingPlan on TrainingCore {
     if (step.kind != PlanStepKind.intro) {
       throw StateError('${step.kind.name} is not the intro step');
     }
-    final started = _ownPlan(step).start(step.id);
-    await commitProgress((p) => p.withDailyPlan(started));
+    await commitPlanStart(() => _ownPlan(step).start(step.id));
     return startOnboardingSession(planStepId: step.id);
   }
 
   /// One target of a send step; the step completes after its number of
   /// keyed targets.
   Future<SendSession> startPlanSendStep(PlanStep step) async {
-    final plan = _ownPlan(step).start(step.id);
-    await commitProgress((p) => p.withDailyPlan(plan));
+    final plan = await commitPlanStart(() => _ownPlan(step).start(step.id));
     final frozen = plan.stepById(step.id)!;
     if (GuidedSending.needed(progress.history)) {
       return startGuidedSendSession(

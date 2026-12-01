@@ -3899,4 +3899,7 @@ class SDe extends S {
   String materialsImportUpdated(String stamp) {
     return 'Bearbeitet am $stamp';
   }
+
+  @override
+  String get localWriteRetry => 'Die Änderungen konnten nicht gespeichert werden. Prüfe den lokalen Speicher und versuche es erneut.';
 }

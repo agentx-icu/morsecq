@@ -87,12 +87,13 @@ void main() {
       final t = await TestTraining.create();
       addTearDown(t.controller.dispose);
       final trials = t.controller.startOnboardingSession();
+      final playback = FakeLearnPlaybackFactory();
       await tester.pumpWidget(
         l10nApp(
           locale: const Locale('zh'),
           home: FirstLessonScreen(
             controller: t.controller,
-            playback: FakeLearnPlaybackFactory(),
+            playback: playback,
             trialSession: trials,
           ),
         ),
@@ -100,6 +101,8 @@ void main() {
       await tester.pumpAndSettle();
       await _trials(tester);
       for (var i = 0; i < 6; i++) {
+        playback.clock.advance(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
         final wrong = trials.currentDrill.text == 'K' ? 'M' : 'K';
         await tester.ensureVisible(find.byKey(ValueKey('trial-$wrong')));
         await tester.tap(find.byKey(ValueKey('trial-$wrong')));
@@ -121,11 +124,12 @@ void main() {
     final t = await TestTraining.create();
     addTearDown(t.controller.dispose);
     final trials = t.controller.startOnboardingSession();
+    final playback = FakeLearnPlaybackFactory();
     await tester.pumpWidget(
       l10nApp(
         home: FirstLessonScreen(
           controller: t.controller,
-          playback: FakeLearnPlaybackFactory(),
+          playback: playback,
           trialSession: trials,
         ),
       ),
@@ -137,6 +141,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(trials.timing.farnsworthWpm, 6);
     for (var i = 0; i < 6; i++) {
+      playback.clock.advance(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
       final target = trials.currentDrill.text;
       await tester.ensureVisible(find.byKey(ValueKey('trial-$target')));
       await tester.tap(find.byKey(ValueKey('trial-$target')));

@@ -3877,4 +3877,7 @@ class SKo extends S {
   String materialsImportUpdated(String stamp) {
     return '수정: $stamp';
   }
+
+  @override
+  String get localWriteRetry => '변경 사항을 저장할 수 없습니다. 기기의 저장 공간을 확인한 후 다시 시도하세요.';
 }
