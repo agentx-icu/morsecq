@@ -8,6 +8,7 @@ import 'package:morsecq/ui/learn/learn_playback.dart';
 final class NativeAdvancedPlayback implements LearnPlaybackFactory {
   final sink = _RecordingSink();
   int get marks => sink.marks;
+  bool get isKeyed => sink.isKeyed;
 
   @override
   Future<LearnPlayback> create(TrainingSettings settings) async =>
@@ -21,12 +22,17 @@ final class NativeAdvancedPlayback implements LearnPlaybackFactory {
 
 final class _RecordingSink implements MorseSink {
   int marks = 0;
+  bool isKeyed = false;
   @override
   Future<void> prepare() async {}
   @override
-  void on() => marks++;
+  void on() {
+    marks++;
+    isKeyed = true;
+  }
+
   @override
-  void off() {}
+  void off() => isKeyed = false;
   @override
   Future<void> dispose() async {}
 }

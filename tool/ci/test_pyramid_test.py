@@ -10,6 +10,198 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 class PyramidTest(unittest.TestCase):
+    def run_integration(self, files, arguments, flutter=None, env=None, **programs):
+        with tempfile.TemporaryDirectory(prefix="morsecq-integration-") as temp:
+            root = Path(temp)
+            scripts = root / "tool/ci"
+            scripts.mkdir(parents=True)
+            runner = scripts / "run_integration_tests.sh"
+            shutil.copy(REPO / "tool/ci/run_integration_tests.sh", runner)
+            shutil.copy(REPO / "tool/ci/run_with_deadline.py", scripts)
+            suite = root / "apps/morsecq/integration_test"
+            suite.mkdir(parents=True)
+            for name in files:
+                (suite / name).touch()
+            programs["flutter"] = flutter or 'printf "FILE %s\\n" "$2"'
+            for name, body in programs.items():
+                program = root / name
+                if not body.startswith("#!"):
+                    body = "#!/usr/bin/env bash\n" + body
+                program.write_text(body + "\n")
+                program.chmod(0o755)
+            return subprocess.run(
+                ["bash", str(runner), *arguments],
+                env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}", **(env or {})},
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+
+    def test_rejects_a_skip_for_a_file_that_does_not_exist(self):
+        result = self.run_integration(
+            ["real_test.dart"], ["-d", "phone", "--skip", "typo_test.dart"]
+        )
+        self.assertEqual(result.returncode, 64, result.stdout + result.stderr)
+        self.assertIn("typo_test.dart", result.stderr)
+        self.assertNotIn("FILE ", result.stdout)
+
+    def test_skip_matches_only_an_exact_filename(self):
+        result = self.run_integration(
+            ["a.b_test.dart", "axb_test.dart"],
+            ["-d", "phone", "--skip", "axb_test.dart"],
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SKIP axb_test.dart", result.stdout)
+        self.assertIn("FILE integration_test/a.b_test.dart", result.stdout)
+
+    def test_only_mobile_runs_report_rotation_coverage(self):
+        for device in ["linux", "macos", "windows", "emulator-5554"]:
+            with self.subTest(device=device):
+                result = self.run_integration(
+                    ["launch_test.dart", "rotation_test.dart"], ["-d", device]
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                if device == "emulator-5554":
+                    self.assertIn("PASS rotation_test.dart", result.stdout)
+                else:
+                    self.assertIn("SKIP rotation_test.dart", result.stdout)
+                    self.assertNotIn("FILE integration_test/rotation_test.dart", result.stdout)
+
+    def test_deadline_uses_the_runner_shell_and_preserves_flutter_arguments(self):
+        result = self.run_integration(
+            ["launch_test.dart"],
+            ["-d", "named device"],
+            flutter='printf "DEVICE <%s>\\n" "$4"',
+            bash='#!/bin/bash\n'
+                 'if [[ "$1" == -c ]]; then exit 99; fi\n'
+                 'exec /bin/bash "$@"',
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("DEVICE <named device>", result.stdout)
+
+    def test_device_timeout_retries_then_reports_later_files(self):
+        result = self.run_integration(
+            ["a_hung_test.dart", "z_ready_test.dart"],
+            ["-d", "emulator-5554"],
+            flutter=('echo "FILE $2"\n'
+                     'if [[ "$2" == integration_test/a_hung_test.dart ]]; then sleep 3; fi'),
+            env={"MORSECQ_E2E_TIMEOUT_SECONDS": "1"},
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count("FILE integration_test/a_hung_test.dart"), 2)
+        self.assertIn("FAIL a_hung_test.dart", result.stdout)
+        self.assertIn("PASS z_ready_test.dart", result.stdout)
+        self.assertIn("timed out after 1", result.stderr)
+
+    def test_an_interrupted_attempt_is_not_retried(self):
+        result = self.run_integration(
+            ["a_interrupt_test.dart", "z_ready_test.dart"],
+            ["-d", "phone"],
+            flutter='echo "FILE $2"; exit 130',
+        )
+        self.assertEqual(result.returncode, 130, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count("FILE integration_test/a_interrupt_test.dart"), 1)
+        self.assertNotIn("FILE integration_test/z_ready_test.dart", result.stdout)
+
+    def test_windows_unit_keeps_python_fixtures_out_of_the_local_run(self):
+        with tempfile.TemporaryDirectory(prefix="morsecq-windows-unit-") as temp:
+            root = Path(temp)
+            for command, body in {
+                "uname": "echo MINGW64_NT",
+                "flutter": "exit 0",
+                "dart": "exit 0",
+                "python3": "echo unexpected-Python; exit 99",
+            }.items():
+                program = root / command
+                program.write_text("#!/bin/bash\n" + body + "\n")
+                program.chmod(0o755)
+            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}"}
+            commands = ["bash", str(REPO / "tool/test_pyramid.sh"), "--level"]
+            unit = subprocess.run(
+                [*commands, "unit"], env=env, capture_output=True, text=True, timeout=20
+            )
+            self.assertEqual(unit.returncode, 0, unit.stdout + unit.stderr)
+            self.assertIn("SKIP (requires macOS or Linux)", unit.stdout)
+            self.assertNotIn("unexpected-Python", unit.stdout)
+            automation = subprocess.run(
+                [*commands, "automation"], env=env, capture_output=True, text=True, timeout=20
+            )
+            self.assertEqual(automation.returncode, 64, automation.stdout + automation.stderr)
+            self.assertIn("requires macOS or Linux", automation.stderr)
+
+    def test_local_automation_level_runs_both_python_suites(self):
+        with tempfile.TemporaryDirectory(prefix="morsecq-regressions-") as temp:
+            root = Path(temp)
+            python = root / "python3"
+            python.write_text('#!/bin/bash\nprintf "PYTHON %s\\n" "$1"\n')
+            python.chmod(0o755)
+            result = subprocess.run(
+                ["bash", str(REPO / "tool/test_pyramid.sh"), "--level", "automation"],
+                env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"},
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("PYTHON tool/ci/test_pyramid_test.py", result.stdout)
+            self.assertIn("PYTHON tool/screenshots/capture_import_test.py", result.stdout)
+
+    def test_a_shard_with_all_its_tests_skipped_cannot_pass(self):
+        result = self.run_integration(
+            ["a_test.dart", "b_test.dart"],
+            ["-d", "phone", "--shard", "1/2", "--skip", "a_test.dart"],
+        )
+        self.assertEqual(result.returncode, 64, result.stdout + result.stderr)
+        self.assertIn("SKIP a_test.dart", result.stdout)
+        self.assertIn("no runnable integration test files", result.stderr)
+
+    def test_missing_runner_option_value_reports_usage_error(self):
+        for option in ["-d", "--ci-ios-simulator", "--skip"]:
+            with self.subTest(option=option):
+                result = self.run_integration(["a_test.dart"], [option])
+                self.assertEqual(result.returncode, 64, result.stdout + result.stderr)
+                self.assertIn(option, result.stderr)
+
+    def test_pyramid_rejects_missing_values_instead_of_selecting_a_default(self):
+        for arguments, option in [
+            (["--level"], "--level"),
+            (["--device"], "--device"),
+            (["--device=", "--level=bogus"], "--device"),
+        ]:
+            with self.subTest(arguments=arguments):
+                result = subprocess.run(
+                    ["bash", str(REPO / "tool/test_pyramid.sh"), *arguments],
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                )
+                self.assertEqual(result.returncode, 64, result.stdout + result.stderr)
+                self.assertIn(option, result.stderr)
+
+    def test_ios_shutdown_error_still_checks_whether_the_simulator_can_boot(self):
+        result = self.run_integration(
+            ["first_test.dart"],
+            ["--ci-ios-simulator", "phone"],
+            flutter='if [[ ! -f attempted ]]; then touch attempted; exit 1; fi',
+            gtimeout='shift 2; exec "$@"',
+            xcrun='printf "DEVICE %s\\n" "$2"; [[ "$2" != shutdown ]]',
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("DEVICE bootstatus", result.stdout)
+        self.assertIn("PASS (retried) first_test.dart", result.stdout)
+
+    def test_ios_boot_failure_reports_failure_and_keeps_remaining_files_visible(self):
+        result = self.run_integration(
+            ["a_test.dart", "z_test.dart"],
+            ["--ci-ios-simulator", "phone"],
+            flutter='[[ "$2" != integration_test/a_test.dart ]]',
+            gtimeout='shift 2; exec "$@"',
+            xcrun='[[ "$2" != bootstatus ]]',
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAIL a_test.dart", result.stdout)
+        self.assertIn("PASS z_test.dart", result.stdout)
+
     def test_ios_restarts_the_selected_simulator_after_a_timeout_or_failed_test(self):
         with tempfile.TemporaryDirectory(prefix="morsecq-ios-timeout-") as temp:
             root = Path(temp)
@@ -17,6 +209,7 @@ class PyramidTest(unittest.TestCase):
             scripts.mkdir(parents=True)
             runner = scripts / "run_integration_tests.sh"
             shutil.copy(REPO / "tool/ci/run_integration_tests.sh", runner)
+            shutil.copy(REPO / "tool/ci/run_with_deadline.py", scripts)
             suite = root / "apps/morsecq/integration_test"
             suite.mkdir(parents=True)
             (suite / "launch_test.dart").touch()
@@ -77,6 +270,7 @@ class PyramidTest(unittest.TestCase):
             scripts.mkdir(parents=True)
             runner = scripts / "run_integration_tests.sh"
             shutil.copy(REPO / "tool/ci/run_integration_tests.sh", runner)
+            shutil.copy(REPO / "tool/ci/run_with_deadline.py", scripts)
             suite = root / "apps/morsecq/integration_test"
             suite.mkdir(parents=True)
             files = [f"{letter}_test.dart" for letter in "abcdefg"]
@@ -112,6 +306,7 @@ class PyramidTest(unittest.TestCase):
             (scripts / "ci").mkdir(parents=True)
             shutil.copy(REPO / "tool/test_pyramid.sh", scripts)
             shutil.copy(REPO / "tool/ci/run_integration_tests.sh", scripts / "ci")
+            shutil.copy(REPO / "tool/ci/run_with_deadline.py", scripts / "ci")
             suite = root / "apps/morsecq/integration_test"
             suite.mkdir(parents=True)
             (suite / "a_failure_test.dart").touch()
@@ -152,3 +347,7 @@ class PyramidTest(unittest.TestCase):
         )
         self.assertIn("FAIL a_failure_test.dart", result.stdout)
         self.assertIn("PASS z_new_test.dart", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

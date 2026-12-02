@@ -32,6 +32,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Exercise the case-insensitive screenshot path guard on macOS.
+      - name: Test automation regressions
+        run: bash tool/test_pyramid.sh --level automation
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.9'
@@ -232,8 +236,7 @@ jobs:
           phones = [d for runtime, ds in sorted(devices.items()) if "iOS" in runtime
                     for d in ds if d["name"].startswith("iPhone")]
           print(phones[-1]["udid"])')"
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
+          gtimeout --kill-after=10s 5m xcrun simctl bootstatus "$udid" -b
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
 
       - name: Real-UI tests (offline learning)

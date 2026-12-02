@@ -51,6 +51,8 @@ dev_dependencies:
     sdk: flutter
   flutter_driver:
     sdk: flutter
+  # Give the real app entrypoint a fresh Application Support directory in E2E.
+  path_provider_platform_interface: ^2.1.3
   flutter_lints: ^6.0.0
   # Used only by tool/gen_tray_icons.dart to render assets/tray/*.png|ico.
   image: ^4.10.1

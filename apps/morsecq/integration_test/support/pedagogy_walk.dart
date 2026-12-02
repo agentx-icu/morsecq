@@ -49,6 +49,7 @@ Future<void> completeReceive(WidgetTester tester, {bool perfect = true}) async {
   );
   final session = screen.session;
   while (!session.isFinished) {
+    final completedRounds = session.roundCount;
     final elements = MorseEncoder.encode(
       session.currentDrill.text,
       session.timing,
@@ -76,11 +77,15 @@ Future<void> completeReceive(WidgetTester tester, {bool perfect = true}) async {
       }
     }
     await _tapNow(tester, find.text(s.learnSubmit), s.learnSubmit);
+    expect(session.roundCount, completedRounds + 1);
+    expect(session.rounds.last.answer, answer);
+    final finishing = session.isComplete;
     await _tapNow(
       tester,
-      find.text(session.isComplete ? s.learnFinish : s.learnNext),
-      s.learnNext,
+      find.text(finishing ? s.learnFinish : s.learnNext),
+      finishing ? s.learnFinish : s.learnNext,
     );
+    if (finishing) expect(session.isFinished, isTrue);
   }
   await waitForNative(
     tester,

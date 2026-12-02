@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:morse_session/morse_session.dart';
 import 'package:morse_trainer/morse_trainer.dart';
@@ -236,6 +237,34 @@ void main() {
     expect(find.byKey(const ValueKey('open-qso')), findsOneWidget);
     expect((await controller.loadQsoDraft())?.session.seed, 11);
   });
+
+  testWidgets(
+    'the readiness chip keeps its whole wrapped prosign at large text',
+    (tester) async {
+      await _pump(tester);
+      tester.view.physicalSize = const Size(320, 2600);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      final chip = find.byKey(const ValueKey('qso-missing-<SK>'));
+      final label = find.descendant(
+        of: chip,
+        matching: find.text('<SK> ...-.-'),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(label);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        paragraph.size.width,
+        greaterThanOrEqualTo(paragraph.textSize.width),
+      );
+      expect(
+        paragraph.size.height,
+        greaterThanOrEqualTo(paragraph.textSize.height),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('untaught symbols play on tap, reusing one playback', (
     tester,
