@@ -400,14 +400,15 @@ class _ReceiveDrillScreenState extends State<ReceiveDrillScreen>
     final codebook = _codebook;
     const codebookBreakpoint = 900.0;
     final outcome = _outcome;
-    final keepRetryVisible =
+    final pinRetryWithEnlargedText =
         _phase == _Phase.summary &&
         outcome != null &&
         outcome.saved &&
-        verdictOf(outcome, _session).isFailedChallenge &&
-        MediaQuery.viewInsetsOf(context).bottom == 0;
-    final inlineFooter =
-        !keepRetryVisible && LearnFooter.belongsInBody(context);
+        verdictOf(outcome, _session).isFailedChallenge;
+    final inlineFooter = LearnFooter.belongsInBody(
+      context,
+      pinWithEnlargedText: pinRetryWithEnlargedText,
+    );
     final footer = switch (_phase) {
       _Phase.listen => _listenActions(context),
       _Phase.summary when _outcome?.saved == true => _summaryActions(context),

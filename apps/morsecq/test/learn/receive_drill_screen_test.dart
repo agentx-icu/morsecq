@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:morse_core/morse_core.dart';
 import 'package:morse_session/morse_session.dart';
 import 'package:morse_trainer/morse_trainer.dart';
+import 'package:morsecq/i18n/l10n_extension.dart';
 import 'package:morsecq/ui/learn/receive/answer_keypad.dart';
 import 'package:morsecq/ui/learn/receive/receive_drill_screen.dart';
 import 'package:morsecq/ui/learn/receive/receive_summary_view.dart';
 import 'package:morsecq/ui/learn/receive/round_result_view.dart';
+import 'package:morsecq/ui/theme.dart';
 
 import 'helpers/fake_playback.dart';
 import 'helpers/l10n.dart';
@@ -27,6 +29,8 @@ Future<(TestTraining, ReceiveSession, FakeLearnPlaybackFactory)> _pump(
   TrainingSettings settings = kShortSettings,
   GuidedLevel? guidedLevel,
   TrainerProgress? progress,
+  Locale? locale,
+  ThemeData? theme,
 }) async {
   await _setSize(tester, size);
   final t = await TestTraining.create(settings: settings, progress: progress);
@@ -37,6 +41,8 @@ Future<(TestTraining, ReceiveSession, FakeLearnPlaybackFactory)> _pump(
       : t.controller.startGuidedSession(level: guidedLevel);
   await tester.pumpWidget(
     l10nApp(
+      locale: locale,
+      theme: theme,
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -68,6 +74,7 @@ Future<void> _finish(
   FakeLearnPlaybackFactory playback, {
   String Function(String)? answerFor,
 }) async {
+  final strings = tester.element(find.byType(ReceiveDrillScreen)).s;
   while (!session.isComplete) {
     playback.clock.advance(const Duration(minutes: 1));
     await tester.pump();
@@ -75,11 +82,13 @@ Future<void> _finish(
     final answer = answerFor?.call(target) ?? target;
     await tester.enterText(find.byType(TextField), answer);
     await tester.pump();
-    final submit = find.widgetWithText(FilledButton, en.learnSubmit);
+    final submit = find.widgetWithText(FilledButton, strings.learnSubmit);
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    final next = find.text(session.isComplete ? en.learnFinish : en.learnNext);
+    final next = find.text(
+      session.isComplete ? strings.learnFinish : strings.learnNext,
+    );
     await tester.ensureVisible(next);
     await tester.tap(next);
     await tester.pumpAndSettle();
@@ -159,6 +168,41 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'a very short German results window can scroll to the verdict and retry',
+    (tester) async {
+      final (_, session, playback) = await _pump(
+        tester,
+        locale: const Locale('de'),
+        theme: MorsecqTheme.light(),
+      );
+      await _finish(tester, session, playback);
+      tester.view.physicalSize = const Size(320, 320);
+      tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      final viewport = find.byType(SingleChildScrollView);
+      expect(tester.getSize(viewport).height, greaterThan(160));
+      final verdict = find.byKey(const ValueKey('receive-verdict'));
+      await tester.ensureVisible(verdict);
+      await tester.pumpAndSettle();
+      expect(verdict.hitTestable(), findsOneWidget);
+
+      final retry = find.byKey(const ValueKey('take-challenge'));
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      expect(retry.hitTestable(), findsOneWidget);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      final next = tester
+          .widget<ReceiveDrillScreen>(find.byType(ReceiveDrillScreen))
+          .session;
+      expect(next, isNot(same(session)));
+      expect(next.lesson, session.lesson);
+    },
+  );
 
   testWidgets('89.5% headlines only the unmet overall requirement', (
     tester,
