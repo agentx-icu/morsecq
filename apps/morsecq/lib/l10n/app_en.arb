@@ -1049,10 +1049,8 @@
   "@learnLessonPassed": {
     "description": "Receive drill summary: verdict when the lesson was passed"
   },
-  "learnLessonNotPassed": "Keep at it: 90% unlocks the next one",
-  "@learnLessonNotPassed": {
-    "description": "Receive drill summary: verdict when accuracy stayed under the 90% pass mark"
-  },
+  "learnLessonNotPassed": "Overall accuracy below {accuracy}",
+  "@learnLessonNotPassed": {"description": "Receive summary headline when the overall accuracy is below the course threshold. The accuracy is a formatted percent.", "placeholders": {"accuracy": {"type": "String"}}},
   "learnReviewRecorded": "Review recorded",
   "@learnReviewRecorded": {
     "description": "Receive drill summary: verdict after a review session"
@@ -4088,6 +4086,8 @@
   "@learnVerdictPracticeHint": {
     "description": "Receive summary explanation: free practice never advances the course"
   },
+  "learnVerdictGuidedPracticeHint": "Guided practice updates statistics and review. Pass the current lesson’s independent challenge to advance.",
+  "@learnVerdictGuidedPracticeHint": {"description": "Receive summary after guided practice. The exercise updates learning records but only an independent challenge advances the course."},
   "learnVerdictCourseComplete": "Final challenge passed: the whole character course is yours.",
   "@learnVerdictCourseComplete": {
     "description": "Receive summary headline: the last lesson challenge was passed"
@@ -4144,9 +4144,9 @@
   "@learnVerdictNewSymbolWeakHint": {
     "description": "Receive summary explanation when only the new symbol failed"
   },
-  "learnVerdictBelowAccuracyHint": "Below 90% overall. A short drill on the weak symbols below, then try the challenge again.",
+  "learnVerdictBelowAccuracyHint": "Each new character must qualify separately. Check the sample and accuracy requirements below, then practise weak characters and retry.",
   "@learnVerdictBelowAccuracyHint": {
-    "description": "Receive summary explanation for an overall accuracy below 90%"
+    "description": "Receive summary explanation when the overall result is below the course accuracy threshold"
   },
   "learnDrillWeak": "Drill weak symbols",
   "@learnDrillWeak": {
@@ -5592,6 +5592,12 @@
   "@workbenchRelinkMismatch": {
     "description": "Error after selecting a WAV whose duration or format properties cannot restore the saved selection. Ask for the originally imported file."
   },
+  "workbenchRelinkTooShort": "The WAV must be at least {minimum} seconds long to cover every linked selection. The selected WAV is {actual} seconds long.",
+  "@workbenchRelinkTooShort": {"description": "Relink error when the WAV ends before the latest saved selection. Times are localised numbers in seconds.", "placeholders": {"minimum": {"type": "String"}, "actual": {"type": "String"}}},
+  "workbenchRelinkSampleRate": "Saved sample rate: {expected} Hz. Selected WAV: {actual} Hz.",
+  "@workbenchRelinkSampleRate": {"description": "Relink error when the selected WAV sample rate differs from saved metadata. Rates are localised numbers or a list of rates in hertz.", "placeholders": {"expected": {"type": "String"}, "actual": {"type": "String"}}},
+  "workbenchRelinkChannels": "Saved channel count: {expected}. Selected WAV: {actual}.",
+  "@workbenchRelinkChannels": {"description": "Relink error when the selected WAV channel count differs from saved metadata. Values are localised numbers or a list of channel counts.", "placeholders": {"expected": {"type": "String"}, "actual": {"type": "String"}}},
   "workbenchRelinkShared": "This WAV is shared by {count} saved selections. Relinking restores all of them.",
   "@workbenchRelinkShared": {"description": "Recording library: physical file is shared among count saved selections", "placeholders": {"count": {"type": "int"}}},
   "learnQsoReplayAssisted": "Replay (assisted)",

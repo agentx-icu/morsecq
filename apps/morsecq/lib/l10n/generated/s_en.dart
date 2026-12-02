@@ -801,7 +801,9 @@ class SEn extends S {
   String get learnLessonPassed => 'Lesson passed';
 
   @override
-  String get learnLessonNotPassed => 'Keep at it: 90% unlocks the next one';
+  String learnLessonNotPassed(String accuracy) {
+    return 'Overall accuracy below $accuracy';
+  }
 
   @override
   String get learnReviewRecorded => 'Review recorded';
@@ -2836,6 +2838,9 @@ class SEn extends S {
   String get learnVerdictPracticeHint => 'Free practice updates statistics and review. Pass the current lesson’s independent challenge to advance.';
 
   @override
+  String get learnVerdictGuidedPracticeHint => 'Guided practice updates statistics and review. Pass the current lesson’s independent challenge to advance.';
+
+  @override
   String get learnVerdictCourseComplete => 'Final challenge passed: the whole character course is yours.';
 
   @override
@@ -2867,7 +2872,7 @@ class SEn extends S {
   String get learnVerdictNewSymbolWeakHint => 'The rest was fine; the new symbol decides the lesson. Hear it against its neighbour and drill it before the next challenge.';
 
   @override
-  String get learnVerdictBelowAccuracyHint => 'Below 90% overall. A short drill on the weak symbols below, then try the challenge again.';
+  String get learnVerdictBelowAccuracyHint => 'Each new character must qualify separately. Check the sample and accuracy requirements below, then practise weak characters and retry.';
 
   @override
   String get learnDrillWeak => 'Drill weak symbols';
@@ -3864,6 +3869,21 @@ class SEn extends S {
 
   @override
   String get workbenchRelinkMismatch => 'This WAV is too short for at least one saved selection or has a different sample rate or channel count. Select the WAV file you originally imported.';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'The WAV must be at least $minimum seconds long to cover every linked selection. The selected WAV is $actual seconds long.';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return 'Saved sample rate: $expected Hz. Selected WAV: $actual Hz.';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return 'Saved channel count: $expected. Selected WAV: $actual.';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

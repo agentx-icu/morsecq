@@ -181,7 +181,7 @@ class ReceiveSummaryView extends StatelessWidget {
         Icons.hourglass_bottom,
       ),
       ReceiveVerdict.belowAccuracy => (
-        s.learnLessonNotPassed,
+        s.learnLessonNotPassed(formatAccuracy(s, course.passAccuracy)),
         Icons.trending_up,
       ),
       ReceiveVerdict.newSymbolsUncovered => (
@@ -212,6 +212,9 @@ class ReceiveSummaryView extends StatelessWidget {
         : course.minNewCharAttempts;
     return switch (verdict) {
       ReceiveVerdict.assisted => s.learnVerdictAssistedHint,
+      ReceiveVerdict.practice
+          when session.sourceRef?.startsWith('guided/') ?? false =>
+        s.learnVerdictGuidedPracticeHint,
       ReceiveVerdict.practice when session.conditions == null =>
         s.learnVerdictPracticeHint,
       ReceiveVerdict.tooShort => s.learnVerdictTooShortHint(

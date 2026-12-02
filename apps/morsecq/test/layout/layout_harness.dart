@@ -206,9 +206,11 @@ Future<Set<String>> sweepScreen(
   addTearDown(t.controller.dispose);
   await setup?.call(t);
   final playback = FakeLearnPlaybackFactory();
+  late final Finder scenePresence;
   return sweep(
     tester,
     () async {
+      final scene = build(t, playback);
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: S.localizationsDelegates,
@@ -216,13 +218,22 @@ Future<Set<String>> sweepScreen(
           locale: locale,
           builder: sweepBuilder,
           theme: MorsecqTheme.light(style: style),
-          home: build(t, playback),
+          home: scene,
         ),
       );
       await tester.pump(const Duration(milliseconds: 300));
       await prepare?.call(tester, t, playback);
+      if (shown == null) {
+        final root = find.byWidget(scene);
+        final scaffold = find.descendant(
+          of: root,
+          matching: find.byType(Scaffold),
+          matchRoot: true,
+        );
+        scenePresence = seenScene(scaffold) ? scaffold : root;
+      }
     },
-    shown: shown,
+    shown: shown ?? (_) => scenePresence,
     refresh: refresh == null ? null : () => refresh(tester, t, playback),
   );
 }
@@ -357,15 +368,22 @@ Rect? visibleRect(RenderBox box, Rect local, Size screen) {
 
 /// The painted boxes of each text line (not the paragraph's whole box,
 /// which includes blank space around centred or wrapped lines).
-List<Rect> _lineRects(RenderParagraph node, Size screen) {
+List<TextBox> _glyphBoxes(RenderParagraph node) {
   final length = node.text.toPlainText().length;
   if (length == 0) return const [];
-  final boxes = node.getBoxesForSelection(
+  return node.getBoxesForSelection(
     TextSelection(baseOffset: 0, extentOffset: length),
   );
+}
+
+List<Rect> _lineRects(
+  RenderParagraph node,
+  Size screen, [
+  List<TextBox>? boxes,
+]) {
   final own = Offset.zero & node.size;
   return [
-    for (final box in boxes)
+    for (final box in boxes ?? _glyphBoxes(node))
       if (visibleRect(node, box.toRect().intersect(own), screen)
           case final Rect r)
         r,
@@ -394,10 +412,16 @@ double effectiveFontSize(RenderParagraph node) {
 /// Visible text an ellipsis, a line limit or a clamped box cut off.
 void scanTruncated(Size screen, Set<String> out) {
   for (final node in _onstageText()) {
-    if (_lineRects(node, screen).isEmpty) continue;
+    final boxes = _glyphBoxes(node);
+    // When ellipsis removes every input glyph, Flutter returns no selection
+    // boxes. Check the paragraph's visible bounds in that case.
+    final visible = boxes.isEmpty && node.didExceedMaxLines
+        ? visibleRect(node, Offset.zero & node.size, screen) != null
+        : _lineRects(node, screen, boxes).isNotEmpty;
+    if (!visible) continue;
     if (node.didExceedMaxLines) {
       out.add('truncated ${_label(node)}');
-    } else if (_clipped(node)) {
+    } else if (_clipped(node) || _cutByClipRect(node, boxes)) {
       out.add('clipped ${_label(node)}');
     }
   }
@@ -417,6 +441,38 @@ bool _clipped(RenderParagraph node) {
   final allowed = node.overflow == TextOverflow.fade ? 1 : line / 3;
   return text.width > node.size.width + 1 ||
       text.height - node.size.height > allowed;
+}
+
+/// Explicit rectangular clips can cut fitting text without changing the
+/// paragraph's size. Viewport clips are expected while content is scrolled.
+bool _cutByClipRect(RenderParagraph node, List<TextBox> boxes) {
+  RenderObject child = node;
+  for (var parent = node.parent; parent != null; parent = parent.parent) {
+    // A clip enclosing a viewport is allowed to crop content that can be
+    // reached by scrolling, for example the edge of a sheet or snack bar.
+    if (parent is RenderAbstractViewport) break;
+    if (parent is RenderClipRect) {
+      final clip = parent.describeApproximatePaintClip(child);
+      if (clip != null && _glyphsCutBy(node, parent, clip, boxes)) return true;
+    }
+    child = parent;
+  }
+  return false;
+}
+
+bool _glyphsCutBy(
+  RenderParagraph node,
+  RenderClipRect parent,
+  Rect clip,
+  List<TextBox> boxes,
+) {
+  final transform = node.getTransformTo(parent);
+  return boxes.any((box) {
+    final glyphs = MatrixUtils.transformRect(transform, box.toRect());
+    final kept = glyphs.intersect(clip);
+    return glyphs.width - kept.width > 1 ||
+        glyphs.height - kept.height > glyphs.height / 3;
+  });
 }
 
 /// Text inside bottom navigation / app bars.
@@ -518,15 +574,8 @@ Iterable<String> titlesOutsideToolbar(WidgetTester tester) sync* {
 Future<bool> scrollAll(WidgetTester tester, {required bool toEnd}) async {
   for (var round = 0; round < 8; round++) {
     var moved = false;
-    // Collected first: jumping relayouts lists the finder would walk.
-    final states = tester
-        // skipOffstage: the on-stage walk asserts on kept-alive list
-        // children that are not laid out.
-        .stateList<ScrollableState>(
-          find.byType(Scrollable, skipOffstage: false),
-        )
-        .toList();
-    for (final state in states) {
+    // Collect the active scrollables before jumping, which relayouts lists.
+    for (final state in _scrollables()) {
       if (!state.mounted) continue;
       final box = state.context.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
@@ -547,6 +596,42 @@ Future<bool> scrollAll(WidgetTester tester, {required bool toEnd}) async {
     await tester.pump(const Duration(milliseconds: 200));
   }
   return false;
+}
+
+Iterable<ScrollableState> _scrollables() => _onstage(
+  (e) => e is StatefulElement && e.state is ScrollableState,
+).map((e) => (e as StatefulElement).state as ScrollableState);
+
+/// Walk each active vertical viewport in overlapping steps. A single jump
+/// from start to end never builds or checks intermediate lazy-list rows.
+Future<bool> _scanScrollInteriors(
+  WidgetTester tester,
+  Size size,
+  void Function() scan,
+) async {
+  for (final state in _scrollables()) {
+    if (!state.mounted || state.widget.axis != Axis.vertical) continue;
+    final box = state.context.findRenderObject();
+    if (box is! RenderBox ||
+        !box.hasSize ||
+        visibleRect(box, Offset.zero & box.size, size) == null) {
+      continue;
+    }
+    final position = state.position;
+    if (!position.hasContentDimensions || position.viewportDimension <= 1) {
+      continue;
+    }
+    var steps = 0;
+    while (state.mounted) {
+      final target = position.pixels + 0.8 * position.viewportDimension;
+      if (target >= position.maxScrollExtent) break;
+      if (++steps > 128) return false;
+      position.jumpTo(target);
+      await tester.pump();
+      scan();
+    }
+  }
+  return true;
 }
 
 List<Rect> _strips(Size size, EdgeInsets i, {required bool top}) => <Rect>[
@@ -570,7 +655,8 @@ bool seenScene(Finder finder) {
 
 /// Pumps the scene, then for every profile × scaler resizes the live
 /// window (as rotation, a desktop drag or a settings change does) and runs
-/// every check at the top and at the end of all scroll views.
+/// every check at the scroll boundaries, with truncation checks through
+/// the contents in between.
 Future<Set<String>> sweep(
   WidgetTester tester,
   Future<void> Function() pumpRoot, {
@@ -664,6 +750,11 @@ Future<Set<String>> sweep(
         found.addAll(titlesOutsideToolbar(tester));
         scanTruncated(size, found);
         scanVisible(size, _strips(size, insets, top: true), found);
+        final scanned = await _scanScrollInteriors(tester, size, () {
+          scanTruncated(size, found);
+          stateSeen = stateSeen || shown == null || seenScene(shown(tester));
+        });
+        if (!scanned) found.add('scroll scan did not reach the end');
         if (!await scrollAll(tester, toEnd: true)) {
           found.add('scroll did not settle at the end');
         }
@@ -675,7 +766,7 @@ Future<Set<String>> sweep(
           covered: profile.keyboard > 0 ? _bottomBarText() : const {},
         );
         scanFab(size, found);
-        stateSeen = stateSeen || seenScene(shown(tester));
+        stateSeen = stateSeen || shown == null || seenScene(shown(tester));
         if (!stateSeen) found.add('scene state lost');
         problems.addAll(found.map((p) => '$where: $p'));
         if (profile.keyboard > 0) {

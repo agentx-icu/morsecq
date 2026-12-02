@@ -11,12 +11,10 @@ import '../../../training/kept_recordings.dart';
 import '../../../training/training_controller.dart';
 import 'recording_files.dart';
 
+part 'workbench_relink_validation.dart';
+
 /// Why an import or open failed; the UI localises each.
 enum WorkbenchFailure { format, missingFile, mismatch, io }
-
-final class _RecordingMismatch implements Exception {
-  const _RecordingMismatch();
-}
 
 /// State of the recorded-audio workbench (functional spec §11): one open
 /// recording, its waveform, a selection, tuning, decoding and playback.
@@ -63,6 +61,7 @@ class WorkbenchController extends ChangeNotifier {
   bool _disposed = false;
   WorkbenchFailure? _failure;
   WavError? _wavError;
+  RecordingRelinkMismatch? _relinkMismatch;
 
   WavPcmReader? get reader => _reader;
   WavInfo? get info => _reader?.info;
@@ -91,6 +90,7 @@ class WorkbenchController extends ChangeNotifier {
   bool get busy => _busy;
   WorkbenchFailure? get failure => _failure;
   WavError? get wavError => _wavError;
+  RecordingRelinkMismatch? get relinkMismatch => _relinkMismatch;
 
   Duration positionOf(int frame) =>
       info == null ? Duration.zero : info!.durationOf(frame);
@@ -210,16 +210,7 @@ class WorkbenchController extends ChangeNotifier {
     final reader = await library.importTo(
       picked,
       relativePath: material.file,
-      validateInfo: (info) {
-        if (selections.any(
-          (saved) =>
-              info.duration < saved.end ||
-              (saved.sampleRate > 0 && info.sampleRate != saved.sampleRate) ||
-              (saved.channels > 0 && info.channels != saved.channels),
-        )) {
-          throw const _RecordingMismatch();
-        }
-      },
+      validateInfo: (info) => _validateRelink(info, selections),
       beforeReplace: () async {
         if (_disposed) throw StateError('workbench closed');
       },
@@ -247,6 +238,7 @@ class WorkbenchController extends ChangeNotifier {
     _busy = true;
     _failure = null;
     _wavError = null;
+    _relinkMismatch = null;
     notifyListeners();
     try {
       await body();
@@ -255,8 +247,9 @@ class WorkbenchController extends ChangeNotifier {
       _failure = WorkbenchFailure.format;
       _wavError = e.error;
       return false;
-    } on _RecordingMismatch {
+    } on RecordingRelinkMismatch catch (e) {
       _failure = WorkbenchFailure.mismatch;
+      _relinkMismatch = e;
       return false;
     } on FileSystemException {
       _failure = WorkbenchFailure.missingFile;

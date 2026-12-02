@@ -1280,11 +1280,11 @@ abstract class S {
   /// **'Lesson passed'**
   String get learnLessonPassed;
 
-  /// Receive drill summary: verdict when accuracy stayed under the 90% pass mark
+  /// Receive summary headline when the overall accuracy is below the course threshold. The accuracy is a formatted percent.
   ///
   /// In en, this message translates to:
-  /// **'Keep at it: 90% unlocks the next one'**
-  String get learnLessonNotPassed;
+  /// **'Overall accuracy below {accuracy}'**
+  String learnLessonNotPassed(String accuracy);
 
   /// Receive drill summary: verdict after a review session
   ///
@@ -4874,6 +4874,12 @@ abstract class S {
   /// **'Free practice updates statistics and review. Pass the current lesson’s independent challenge to advance.'**
   String get learnVerdictPracticeHint;
 
+  /// Receive summary after guided practice. The exercise updates learning records but only an independent challenge advances the course.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided practice updates statistics and review. Pass the current lesson’s independent challenge to advance.'**
+  String get learnVerdictGuidedPracticeHint;
+
   /// Receive summary headline: the last lesson challenge was passed
   ///
   /// In en, this message translates to:
@@ -4916,10 +4922,10 @@ abstract class S {
   /// **'The rest was fine; the new symbol decides the lesson. Hear it against its neighbour and drill it before the next challenge.'**
   String get learnVerdictNewSymbolWeakHint;
 
-  /// Receive summary explanation for an overall accuracy below 90%
+  /// Receive summary explanation when the overall result is below the course accuracy threshold
   ///
   /// In en, this message translates to:
-  /// **'Below 90% overall. A short drill on the weak symbols below, then try the challenge again.'**
+  /// **'Each new character must qualify separately. Check the sample and accuracy requirements below, then practise weak characters and retry.'**
   String get learnVerdictBelowAccuracyHint;
 
   /// Receive summary action: short focus session on the weak symbols
@@ -6769,6 +6775,24 @@ abstract class S {
   /// In en, this message translates to:
   /// **'This WAV is too short for at least one saved selection or has a different sample rate or channel count. Select the WAV file you originally imported.'**
   String get workbenchRelinkMismatch;
+
+  /// Relink error when the WAV ends before the latest saved selection. Times are localised numbers in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'The WAV must be at least {minimum} seconds long to cover every linked selection. The selected WAV is {actual} seconds long.'**
+  String workbenchRelinkTooShort(String minimum, String actual);
+
+  /// Relink error when the selected WAV sample rate differs from saved metadata. Rates are localised numbers or a list of rates in hertz.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sample rate: {expected} Hz. Selected WAV: {actual} Hz.'**
+  String workbenchRelinkSampleRate(String expected, String actual);
+
+  /// Relink error when the selected WAV channel count differs from saved metadata. Values are localised numbers or a list of channel counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved channel count: {expected}. Selected WAV: {actual}.'**
+  String workbenchRelinkChannels(String expected, String actual);
 
   /// Recording library: physical file is shared among count saved selections
   ///

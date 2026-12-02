@@ -785,7 +785,9 @@ class SKo extends S {
   String get learnLessonPassed => '강의 통과';
 
   @override
-  String get learnLessonNotPassed => '계속 연습하세요: 정답률 90%면 다음 문자가 열립니다';
+  String learnLessonNotPassed(String accuracy) {
+    return '전체 정확도 $accuracy 미만';
+  }
 
   @override
   String get learnReviewRecorded => '복습이 기록되었습니다';
@@ -2815,6 +2817,9 @@ class SKo extends S {
   String get learnVerdictPracticeHint => '자유 연습은 통계와 복습에 반영됩니다. 다음으로 가려면 현재 단원의 독립 도전을 통과하세요.';
 
   @override
+  String get learnVerdictGuidedPracticeHint => '안내 연습은 통계와 복습에 반영됩니다. 다음으로 가려면 현재 단원의 독립 도전을 통과하세요.';
+
+  @override
   String get learnVerdictCourseComplete => '마지막 도전 통과: 문자 과정을 모두 마쳤습니다.';
 
   @override
@@ -2846,7 +2851,7 @@ class SKo extends S {
   String get learnVerdictNewSymbolWeakHint => '나머지는 괜찮습니다. 새 문자가 레슨을 결정합니다. 비슷한 문자와 비교해 듣고 연습한 뒤 다시 도전하세요.';
 
   @override
-  String get learnVerdictBelowAccuracyHint => '전체 정확도가 90% 미만입니다. 아래 약한 문자를 짧게 연습한 뒤 다시 도전하세요.';
+  String get learnVerdictBelowAccuracyHint => '새 문자는 각각 기준을 충족해야 합니다. 아래에서 최소 시도 횟수와 정확도를 확인한 뒤 어려운 문자를 연습하고 다시 도전하세요.';
 
   @override
   String get learnDrillWeak => '약한 문자 연습';
@@ -3843,6 +3848,21 @@ class SKo extends S {
 
   @override
   String get workbenchRelinkMismatch => '이 WAV가 일부 저장 구간보다 짧거나 샘플링 주파수 또는 채널 수가 다릅니다. 처음 가져온 WAV 파일을 선택하세요.';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'WAV 길이가 최소 $minimum초여야 합니다. 선택한 WAV는 $actual초입니다.';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return '저장된 샘플링 주파수: $expected Hz. 선택한 WAV: $actual Hz.';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return '저장된 채널 수: $expected. 선택한 WAV: $actual.';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

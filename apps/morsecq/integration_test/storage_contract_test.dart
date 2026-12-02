@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:morse_trainer/morse_trainer.dart';
@@ -8,9 +7,12 @@ import 'package:morsecq/di/app_preferences.dart';
 import 'package:morsecq/di/app_services.dart';
 import 'package:morsecq/i18n/key_value_store.dart';
 import 'package:morsecq/i18n/locale_controller.dart';
+import 'package:morsecq/lifecycle/background_task_api.dart';
 import 'package:morsecq/training/local_learning_store.dart';
 import 'package:morsecq/training/training_controller_host.dart';
 import 'package:path/path.dart' as p;
+
+import 'support/background_observer.dart';
 
 /// The storage contract of doc/architecture/OFFLINE_LEARNING.md, exercised
 /// against the device file system rather than in-memory stores.
@@ -34,18 +36,36 @@ void main() {
   ) async {
     final host = TrainingControllerHost(store);
     final locale = LocaleController(InMemoryKeyValueStore());
-    final services = AppServices(locale: locale, flush: host.flush)..start();
-    final controller = await host.controller();
-    // Neither write is awaited: only the lifecycle barrier may cover them.
-    controller.setDailyGoal(61).ignore();
-    controller.writeDoc('contract-note', {'value': 'kept'}).ignore();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await host.flush();
-    // Simulate the process being killed: no further flush or orderly close.
-    services.dispose();
-    locale.dispose();
-    host.dispose();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final background = ObservedBackgroundTask(
+      const NoopBackgroundTaskApi(),
+      () => (
+        progress: jsonDecode(progressFile().readAsStringSync()),
+        note: jsonDecode(
+          File(
+            p.join(learningDir, 'training', 'docs', 'contract-note.json'),
+          ).readAsStringSync(),
+        ),
+      ),
+    );
+    final services = AppServices(
+      locale: locale,
+      flush: host.flush,
+      backgroundTasks: background,
+    )..start();
+    try {
+      final controller = await host.controller();
+      controller.setDailyGoal(61).ignore();
+      controller.writeDoc('contract-note', {'value': 'kept'}).ignore();
+      final release = await whileBackgrounded(tester, background.released);
+      final atRelease = release.snapshot;
+      expect(atRelease.progress, containsPair('dailyGoalChars', 61));
+      expect(atRelease.note, {'value': 'kept'});
+    } finally {
+      // Model a kill without issuing a final flush or orderly close.
+      services.dispose();
+      locale.dispose();
+      host.dispose();
+    }
 
     final reopened = await store.openController();
     expect(reopened.progress.dailyGoalChars, 61);

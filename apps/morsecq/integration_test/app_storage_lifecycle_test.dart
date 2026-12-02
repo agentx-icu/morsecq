@@ -2,7 +2,6 @@
 // the real app: AppScope, the lifecycle observer, the desktop quit hook and
 // the Me page's confirmed clear, on the device file system. A relaunch is a
 // second MorsecqApp over the same directory after the first is unmounted.
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -28,6 +27,7 @@ import 'package:morsecq/ui/shell/app_shell.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
+import 'support/background_observer.dart';
 import 'support/scene_walk.dart';
 import 'support/shot_harness.dart';
 
@@ -44,6 +44,19 @@ void main() {
 
   File settingsFile() => File(p.join(scratch.path, 'settings.json'));
   File progressFile() => File(p.join(learningDir, 'training', 'progress.json'));
+
+  _SavedState savedState(String note) {
+    final settings = _readJson(settingsFile()) as Map<String, dynamic>?;
+    final playback = settings?['reference.playback'] as String?;
+    return (
+      progress: _readJson(progressFile()),
+      note: _readJson(
+        File(p.join(learningDir, 'training', 'docs', '$note.json')),
+      ),
+      playback: playback == null ? null : jsonDecode(playback),
+      locale: settings?[LocaleController.storageKey],
+    );
+  }
 
   Future<TrainingController> launch(
     WidgetTester tester, {
@@ -75,12 +88,10 @@ void main() {
   testWidgets('progress written mid-session survives backgrounding', (
     tester,
   ) async {
-    Object? onDiskAtRelease;
-    final background = _ObservedBackgroundTask(
+    final background = ObservedBackgroundTask(
       BackgroundTaskApi.forPlatform(),
       // What a suspended (or killed) process would leave behind.
-      onRelease: () =>
-          onDiskAtRelease = jsonDecode(progressFile().readAsStringSync()),
+      () => savedState('lifecycle-note'),
     );
     final c = await launch(tester, key: 'first', background: background);
     final element = tester.element(find.byType(AppShell));
@@ -94,14 +105,19 @@ void main() {
     c.writeDoc('lifecycle-note', {'value': 'kept'}).ignore();
     element.read<AppPreferences>().reference.wpm = 24;
     element.read<LocaleController>().setLocale(const Locale('de')).ignore();
-    _leaveForeground(tester);
     // The OS may suspend the process once the background task ends.
-    await tester.runAsync(background.released);
-    expect(background.begun, greaterThan(0));
-    expect(onDiskAtRelease, containsPair('dailyGoalChars', 64));
+    final release = await whileBackgrounded(tester, background.released);
+    expect(release.usedNativeToken, Platform.isIOS, reason: 'iOS task bridge');
+    final atRelease = release.snapshot;
+    expect(atRelease.progress, containsPair('dailyGoalChars', 64));
+    expect(
+      atRelease.progress,
+      containsPair('firstLessonDoneAt', isA<String>()),
+    );
+    expect(atRelease.note, {'value': 'kept'});
+    expect(atRelease.playback, containsPair('wpm', 24));
+    expect(atRelease.locale, 'de');
     debugPrint('[storage] background task released');
-    // A paused binding schedules no frames: resume before unmounting.
-    _returnToForeground(tester);
     await quitProcess(tester);
 
     final again = await launch(tester, key: 'second');
@@ -114,12 +130,13 @@ void main() {
     expect(next.read<AppPreferences>().reference.wpm, 24);
     expect(next.read<LocaleController>().locale, const Locale('de'));
     expect(tester.takeException(), isNull);
+    await quitProcess(tester);
   });
 
   testWidgets('desktop quit awaits pending learning and preference writes', (
     tester,
   ) async {
-    final window = fakes.FakeWindowApi();
+    final window = _ObservingWindow(() => savedState('quit-note'));
     final tray = fakes.FakeTrayApi();
     // As in main(): window state shares the app's settings file.
     final settings = await JsonFileKeyValueStore.open(settingsFile());
@@ -148,15 +165,12 @@ void main() {
     c.setDailyGoal(73).ignore();
     c.writeDoc('quit-note', {'value': 'kept'}).ignore();
     element.read<AppPreferences>().reference.wpm = 26;
-    Object? onDiskAtQuit;
-    await tester.runAsync(() async {
-      await desktop.quit().timeout(const Duration(seconds: 30));
-      // Read before any further I/O completes: the runner exits here.
-      onDiskAtQuit = jsonDecode(progressFile().readAsStringSync());
-    });
+    await desktop.quit().timeout(const Duration(seconds: 30));
     debugPrint('[storage] desktop quit finished');
     expect(window.destroyed, isTrue);
-    expect(onDiskAtQuit, containsPair('dailyGoalChars', 73));
+    expect(window.atDestroy.progress, containsPair('dailyGoalChars', 73));
+    expect(window.atDestroy.note, {'value': 'kept'});
+    expect(window.atDestroy.playback, containsPair('wpm', 26));
     await quitProcess(tester);
 
     final again = await launch(tester, key: 'after-quit');
@@ -167,12 +181,16 @@ void main() {
     final next = tester.element(find.byType(AppShell));
     expect(next.read<AppPreferences>().reference.wpm, 26);
     expect(tester.takeException(), isNull);
+    await quitProcess(tester);
   });
 
   testWidgets('confirmed clearing keeps preferences and learning restarts', (
     tester,
   ) async {
-    final background = _ObservedBackgroundTask(BackgroundTaskApi.forPlatform());
+    final background = ObservedBackgroundTask(
+      BackgroundTaskApi.forPlatform(),
+      () => savedState('late-note'),
+    );
     final c = await launch(tester, key: 'before-clear', background: background);
     final element = tester.element(find.byType(AppShell));
     final s = S.of(element);
@@ -220,9 +238,11 @@ void main() {
     expect(await tester.runAsync(() => fresh.readDoc('late-note')), isNull);
     // Backgrounding after the clear flushes only the new controller.
     fresh.setDailyGoal(33).ignore();
-    _leaveForeground(tester);
-    await tester.runAsync(background.released);
-    _returnToForeground(tester);
+    final release = await whileBackgrounded(tester, background.released);
+    expect(release.usedNativeToken, Platform.isIOS, reason: 'iOS task bridge');
+    final atRelease = release.snapshot;
+    expect(atRelease.progress, containsPair('dailyGoalChars', 33));
+    expect(atRelease.note, isNull);
     debugPrint('[storage] background save after clearing released');
     await quitProcess(tester);
 
@@ -238,56 +258,28 @@ void main() {
     expect(next.read<AppPreferences>().reference.wpm, 27);
     expect(progressFile().existsSync(), isTrue);
     expect(tester.takeException(), isNull);
+    await quitProcess(tester);
   });
 }
 
-// AppLifecycleListener asserts that states change one step at a time.
-void _leaveForeground(WidgetTester tester) {
-  for (final state in [
-    AppLifecycleState.inactive,
-    AppLifecycleState.hidden,
-    AppLifecycleState.paused,
-  ]) {
-    tester.binding.handleAppLifecycleStateChanged(state);
-  }
-}
+typedef _SavedState = ({
+  Object? progress,
+  Object? note,
+  Object? playback,
+  Object? locale,
+});
 
-void _returnToForeground(WidgetTester tester) {
-  for (final state in [
-    AppLifecycleState.hidden,
-    AppLifecycleState.inactive,
-    AppLifecycleState.resumed,
-  ]) {
-    tester.binding.handleAppLifecycleStateChanged(state);
-  }
-}
+Object? _readJson(File file) =>
+    file.existsSync() ? jsonDecode(file.readAsStringSync()) : null;
 
-/// Delegates to the platform's real background-task bridge (native on iOS)
-/// and reports when the app gives the task back to the OS.
-final class _ObservedBackgroundTask implements BackgroundTaskApi {
-  _ObservedBackgroundTask(this._inner, {this.onRelease});
-  final BackgroundTaskApi _inner;
-  final void Function()? onRelease;
-  Completer<void> _released = Completer<void>();
-  var begun = 0;
-
-  /// Completes when the latest background task is given back, or fails the
-  /// test instead of hanging when the save never finishes.
-  Future<void> released() =>
-      _released.future.timeout(const Duration(seconds: 30));
-  static const int _noNativeTask = -1;
+final class _ObservingWindow extends fakes.FakeWindowApi {
+  _ObservingWindow(this._readOnDestroy);
+  final _SavedState Function() _readOnDestroy;
+  late final _SavedState atDestroy;
 
   @override
-  Future<int?> begin() async {
-    begun++;
-    if (_released.isCompleted) _released = Completer<void>();
-    return await _inner.begin() ?? _noNativeTask;
-  }
-
-  @override
-  Future<void> end(int token) async {
-    onRelease?.call();
-    if (token != _noNativeTask) await _inner.end(token);
-    if (!_released.isCompleted) _released.complete();
+  Future<void> destroy() async {
+    atDestroy = _readOnDestroy();
+    await super.destroy();
   }
 }

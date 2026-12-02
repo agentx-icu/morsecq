@@ -1,6 +1,24 @@
 part of 'receive_drill_screen.dart';
 
 extension _ReceiveResultViews on _ReceiveDrillScreenState {
+  void _retryChallenge(int lesson) {
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        widget.controller.currentLesson != lesson) {
+      return;
+    }
+    final next = widget.controller.startLessonSession();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<Object?>(
+        builder: (_) => ReceiveDrillScreen(
+          controller: widget.controller,
+          playback: widget.playback,
+          session: next,
+        ),
+      ),
+    );
+  }
+
   Widget _buildResult(BuildContext context) {
     final round = _lastRound!;
     final isLast = _session.isComplete;
@@ -34,6 +52,9 @@ extension _ReceiveResultViews on _ReceiveDrillScreenState {
   Widget _summaryActions(BuildContext context) {
     final s = context.s;
     final outcome = _outcome!;
+    final failedLesson = verdictOf(outcome, _session).isFailedChallenge
+        ? outcome.attemptedLesson
+        : null;
     final guided = _session.sourceRef?.startsWith('guided/') ?? false;
     final offerGuided =
         guided ||
@@ -59,6 +80,23 @@ extension _ReceiveResultViews on _ReceiveDrillScreenState {
           spacing: 8,
           runSpacing: 6,
           children: [
+            if (failedLesson != null)
+              ListenableBuilder(
+                listenable: widget.controller,
+                builder: (context, _) {
+                  final available =
+                      widget.controller.currentLesson == failedLesson;
+                  return FilledButton.icon(
+                    key: const ValueKey('take-challenge'),
+                    autofocus: available,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(s.learnRetryChallenge),
+                    onPressed: available
+                        ? () => _retryChallenge(failedLesson)
+                        : null,
+                  );
+                },
+              ),
             if (offerGuided)
               FilledButton.icon(
                 key: const ValueKey('guided-next'),
@@ -80,8 +118,12 @@ extension _ReceiveResultViews on _ReceiveDrillScreenState {
               ),
             FilledButton.tonal(
               key: const ValueKey('receive-done'),
-              autofocus: !offerGuided,
-              onPressed: () => Navigator.of(context).pop(outcome),
+              autofocus: !offerGuided && failedLesson == null,
+              onPressed: () {
+                if (ModalRoute.of(context)?.isCurrent == true) {
+                  Navigator.of(context).pop(outcome);
+                }
+              },
               child: Text(s.learnDone),
             ),
           ],

@@ -174,17 +174,18 @@ Future<void> _openMaterialMenu(WidgetTester tester) async {
   await _tap(tester, find.byTooltip(_s(tester).materialsActions));
 }
 
-final _workbenchRoot = Directory.systemTemp.createTempSync('morsecq_wb_');
-
-Widget _workbench(TestTraining t, FakeLearnPlaybackFactory p) =>
-    WorkbenchScreen(
-      picker: FakePicker(
-        PickedRecording(name: 'sos.wav', bytes: cwWav('SOS TEST')),
-      ),
-      player: FakeClipPlayer(),
-      profileRoot: () async => _workbenchRoot.path,
-      training: () async => t.controller,
-    );
+Widget _workbench(TestTraining t, FakeLearnPlaybackFactory p) {
+  final root = Directory.systemTemp.createTempSync('morsecq_wb_');
+  addTearDown(() => root.deleteSync(recursive: true));
+  return WorkbenchScreen(
+    picker: FakePicker(
+      PickedRecording(name: 'sos.wav', bytes: cwWav('SOS TEST')),
+    ),
+    player: FakeClipPlayer(),
+    profileRoot: () async => root.path,
+    training: () async => t.controller,
+  );
+}
 
 /// Lets file IO and decoding finish; the waveform never settles.
 Future<void> _runIo(WidgetTester tester) async {
@@ -474,7 +475,6 @@ final _appScenes =
 
 void main() {
   setUpAll(loadSweepFonts);
-  tearDownAll(() => _workbenchRoot.deleteSync(recursive: true));
 
   for (final tag in kShotLocales) {
     final locale = parseShotLocale(tag);
