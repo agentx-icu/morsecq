@@ -68,4 +68,9 @@ final class _ScratchSupport extends PathProviderPlatform {
 
   @override
   Future<String> getApplicationSupportPath() async => path;
+
+  @override
+  Future<String> getTemporaryPath() async => (await Directory(
+    '$path${Platform.pathSeparator}tmp',
+  ).create(recursive: true)).path;
 }
