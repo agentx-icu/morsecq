@@ -39,19 +39,27 @@ void main() {
           originalName: 'shared.wav',
           start: Duration.zero,
           end: Duration(seconds: seconds),
-          sampleRate: legacy ? 0 : 8000,
+          sampleRate: legacy ? 0 : 48000,
           channels: legacy ? 0 : 1,
           createdAt: t.controller.now(),
         );
     await t.controller.upsertAudioMaterial(
-      clip('Short clip', 2, legacy: false),
+      clip('Short clip', 12, legacy: false),
     );
-    await t.controller.upsertAudioMaterial(clip('Long clip', 4, legacy: true));
-    PickedRecording recording(int seconds) => PickedRecording(
+    await t.controller.upsertAudioMaterial(clip('Long clip', 30, legacy: true));
+    PickedRecording recording(
+      int seconds, {
+      int rate = 48000,
+      int channels = 1,
+    }) => PickedRecording(
       name: 'shared.wav',
-      bytes: wavOf(Int16List(8000 * seconds), sampleRate: 8000),
+      bytes: wavOf(
+        Int16List(rate * seconds * channels),
+        sampleRate: rate,
+        channels: channels,
+      ),
     );
-    final picker = FakePicker(recording(3));
+    final picker = FakePicker(recording(20));
     await tester.pumpWidget(
       l10nApp(
         home: WorkbenchScreen(
@@ -82,21 +90,38 @@ void main() {
     await waitForWorkbench(tester, relinkShort);
     await tester.ensureVisible(relinkShort);
     await tester.tap(relinkShort);
+    final shortMessage = find.text(
+      'The WAV must be at least 30 seconds long to cover every linked selection. '
+      'The selected WAV is 20 seconds long.',
+    );
     await waitForWorkbenchCondition(
       tester,
       () =>
-          find.text(en.workbenchRelinkMismatch).evaluate().isNotEmpty ||
-          relinkShort.evaluate().isEmpty,
+          shortMessage.evaluate().isNotEmpty ||
+          find.text(en.workbenchRelinkMismatch).evaluate().isNotEmpty,
       description: 'complete shared recording validation',
     );
     expect(
       await tester.runAsync(RecordingLibrary(root.path).fileFor(path).exists),
       isFalse,
     );
-    expect(find.text(en.workbenchRelinkMismatch), findsOneWidget);
+    expect(shortMessage, findsOneWidget);
     expect(find.text(en.workbenchRelink), findsNWidgets(2));
 
-    picker.next = recording(5);
+    picker.next = recording(32, rate: 8000, channels: 2);
+    await tester.tap(relinkShort);
+    final rateMessage = find.textContaining(
+      'Saved sample rate: 48,000 Hz. Selected WAV: 8,000 Hz.',
+    );
+    await waitForWorkbench(tester, rateMessage);
+    expect(
+      find.textContaining('Saved channel count: 1. Selected WAV: 2.'),
+      findsOneWidget,
+    );
+    expect(shortMessage, findsNothing);
+    expect(find.text(en.workbenchRelink), findsNWidgets(2));
+
+    picker.next = recording(32);
     await tester.tap(relinkShort);
     await waitForWorkbench(tester, relinkShort, absent: true);
     expect(find.text(en.workbenchRelink), findsNothing);

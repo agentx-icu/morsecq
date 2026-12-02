@@ -76,7 +76,7 @@ class ReceiveNextSteps extends StatelessWidget {
         .toList(growable: false);
     final isReview = session.kind == ReceiveDrillKind.review;
     final offerChallenge =
-        verdict.isFailedChallenge ||
+        (verdict.isFailedChallenge && showCompletionActions) ||
         (verdict == ReceiveVerdict.practice &&
             !isReview &&
             session.conditions == null);

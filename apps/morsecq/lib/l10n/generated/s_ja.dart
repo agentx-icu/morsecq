@@ -785,7 +785,9 @@ class SJa extends S {
   String get learnLessonPassed => 'レッスン合格';
 
   @override
-  String get learnLessonNotPassed => '続けましょう：正答率 90% で次の文字を解放';
+  String learnLessonNotPassed(String accuracy) {
+    return '全体の正答率が $accuracy 未満';
+  }
 
   @override
   String get learnReviewRecorded => '復習を記録しました';
@@ -2815,6 +2817,9 @@ class SJa extends S {
   String get learnVerdictPracticeHint => '自由練習は統計と復習に反映されます。次へ進むには現在の課の補助なしチャレンジに合格してください。';
 
   @override
+  String get learnVerdictGuidedPracticeHint => 'ガイド練習は統計と復習に反映されます。次へ進むには現在の課の補助なしチャレンジに合格してください。';
+
+  @override
   String get learnVerdictCourseComplete => '最終課題に合格：文字コースをすべて修了しました。';
 
   @override
@@ -2846,7 +2851,7 @@ class SJa extends S {
   String get learnVerdictNewSymbolWeakHint => '他は良好です。レッスンの合否は新しい文字で決まります。似た文字と聞き比べ、練習してから再挑戦しましょう。';
 
   @override
-  String get learnVerdictBelowAccuracyHint => '全体の正答率が90%未満です。下の苦手な文字を短く練習してから、もう一度課題に挑戦しましょう。';
+  String get learnVerdictBelowAccuracyHint => '新しい文字は1文字ずつ合格基準を満たす必要があります。下の出題回数と正答率の条件を確認し、苦手な文字を練習してから再挑戦しましょう。';
 
   @override
   String get learnDrillWeak => '苦手な文字を練習';
@@ -3843,6 +3848,21 @@ class SJa extends S {
 
   @override
   String get workbenchRelinkMismatch => 'この WAV は一部の保存区間を含めるには短すぎるか、サンプルレートかチャンネル数が異なります。最初に読み込んだ WAV を選んでください。';
+
+  @override
+  String workbenchRelinkTooShort(String minimum, String actual) {
+    return 'WAV は少なくとも $minimum 秒必要です。選んだ WAV は $actual 秒です。';
+  }
+
+  @override
+  String workbenchRelinkSampleRate(String expected, String actual) {
+    return '保存時のサンプリングレート：$expected Hz。選んだ WAV：$actual Hz。';
+  }
+
+  @override
+  String workbenchRelinkChannels(String expected, String actual) {
+    return '保存時のチャンネル数：$expected。選んだ WAV：$actual。';
+  }
 
   @override
   String workbenchRelinkShared(int count) {

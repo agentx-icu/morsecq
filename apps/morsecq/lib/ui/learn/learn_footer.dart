@@ -9,13 +9,17 @@ class LearnFooter extends StatelessWidget {
 
   /// The scaffold's bottom bar sits behind the keyboard. On a very short
   /// screen, or when enlarged instructions fill a compact window, scroll the
-  /// actions with the exercise.
-  static bool belongsInBody(BuildContext context) {
+  /// actions with the exercise. [pinWithEnlargedText] relaxes only the
+  /// large-text limit, while the keyboard and short-window fallback remain.
+  static bool belongsInBody(
+    BuildContext context, {
+    bool pinWithEnlargedText = false,
+  }) {
     final height = MediaQuery.sizeOf(context).height;
     final enlargedText = MediaQuery.textScalerOf(context).scale(16) > 32;
     return MediaQuery.viewInsetsOf(context).bottom > 0 ||
         height < 400 ||
-        (height <= 640 && enlargedText);
+        (height <= 640 && enlargedText && !pinWithEnlargedText);
   }
 
   @override
