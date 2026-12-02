@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:morse_core/morse_core.dart';
 import 'package:morse_trainer/morse_trainer.dart';
 import 'package:morsecq/l10n/generated/s.dart';
 import 'package:morsecq/training/local_learning_store.dart';
@@ -93,7 +94,8 @@ void main() {
       () => submit.evaluate().isNotEmpty,
       'complete the recorded native timeline before grading',
     );
-    expect(playback.marks, greaterThan(0));
+    final marksAtUnlock = playback.marks;
+    expect(playback.isKeyed, isFalse, reason: 'the final tone has ended');
     await submitWrongWord(tester);
     await waitUntil(
       tester,
@@ -101,7 +103,18 @@ void main() {
       'persist the incorrect word as a mistake',
     );
     expect(controller.progress.listeningAttempts.single.correct, 0);
-    expect(controller.progress.mistakeNotebook.pending.length, 1);
+    final pendingMistake = controller.progress.mistakeNotebook.pending.single;
+    final listening = pendingMistake.listeningContext;
+    expect(listening, isNotNull);
+    final timeline = MorseEncoder.encode(
+      listening!.exercise.spokenText,
+      controller.trainerSettings.toTiming(),
+    );
+    expect(
+      marksAtUnlock,
+      timeline.where((element) => element.on).length,
+      reason: 'every tone played before the answer became available',
+    );
     expect(controller.progress.charStats, isEmpty);
     await tester.pageBack();
     await settle(tester);
@@ -117,8 +130,9 @@ void main() {
     expect(reopened.progress.learningGoal, LearningGoal.contest);
     expect(reopened.progress.listeningAttempts.length, 1);
     expect(
-      reopened.progress.mistakeNotebook.pending.single.listeningContext,
-      isNotNull,
+      reopened.progress.mistakeNotebook.pending.single.listeningContext
+          ?.toJson(),
+      listening.toJson(),
     );
     reopened.dispose();
   });

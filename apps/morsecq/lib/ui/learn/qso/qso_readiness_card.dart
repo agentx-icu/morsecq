@@ -32,8 +32,27 @@ class QsoReadinessCard extends StatelessWidget {
       for (final c in symbols)
         ActionChip(
           key: ValueKey('qso-$prefix-$c'),
-          avatar: const Icon(Icons.volume_up_outlined, size: 18),
-          label: Text('$c ${MorseEncoder.toPattern(c)}'),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          labelPadding: EdgeInsets.zero,
+          // Measure the icon, horizontal padding and wrapped label together.
+          // RawChip subtracts its avatar and padding after measuring the label.
+          label: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.volume_up_outlined, size: 18),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '$c ${MorseEncoder.toPattern(c)}',
+                    softWrap: true,
+                    maxLines: 2,
+                  ),
+                ),
+              ],
+            ),
+          ),
           onPressed: () => onHear(c),
         ),
     ],

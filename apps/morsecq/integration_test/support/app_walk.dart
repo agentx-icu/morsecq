@@ -86,7 +86,7 @@ class IsolatedApp {
   /// lifecycle barrier does before the OS suspends the process), then the
   /// widget tree goes away.
   Future<void> quit(WidgetTester tester) async {
-    final context = tester.element(find.byType(AppShell));
+    final context = tester.element(find.byType(AppShell, skipOffstage: false));
     final prefs = context.read<AppPreferences>();
     final locale = context.read<LocaleController>();
     final keys = context.read<KeyProfiles?>();

@@ -1,4 +1,4 @@
-// Real-device rotation: the real main(), rotated portrait <-> landscape
+// Real-device rotation: an isolated app rotated portrait <-> landscape
 // through the platform. Desktop has no rotation, so the E2E desktop run
 // skips it; run it on an iOS simulator / Android emulator or a phone.
 import 'dart:io';
@@ -7,14 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:morse_trainer/morse_trainer.dart';
-import 'package:morsecq/l10n/generated/s.dart';
-import 'package:morsecq/main.dart' as app;
-import 'package:morsecq/ui/learn/learn_home.dart';
 import 'package:morsecq/ui/learn/receive/receive_drill_screen.dart';
 import 'package:morsecq/ui/reference/reference_screen.dart';
-import 'package:morsecq/ui/shell/app_shell.dart';
 
+import 'support/app_walk.dart';
 import 'support/scene_walk.dart';
 import 'support/shot_harness.dart';
 
@@ -48,66 +44,52 @@ Future<void> _rotate(WidgetTester tester, {required bool landscape}) async {
   expect(tester.takeException(), isNull);
 }
 
-/// The text field holding focus (its focus node's context is the Focus
-/// inside the EditableText).
-EditableText _focusedField() {
-  final context = FocusManager.instance.primaryFocus!.context!;
-  return context.widget is EditableText
-      ? context.widget as EditableText
-      : context.findAncestorWidgetOfExactType<EditableText>()!;
-}
+EditableText _field(WidgetTester tester, Finder field) =>
+    tester.widget<EditableText>(
+      find.descendant(of: field, matching: find.byType(EditableText)),
+    );
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('rotation keeps the tab, typed text, focus and the drill', (
     tester,
   ) async {
     addTearDown(() => SystemChrome.setPreferredOrientations(const []));
-    await app.main();
-    await settle(tester, extra: const Duration(milliseconds: 500));
-    expect(find.byType(AppShell), findsOneWidget);
-    final s = S.of(tester.element(find.byType(AppShell)));
+    final app = await IsolatedApp.create(binding, 'morsecq_rotation_');
+    await app.launch(tester, key: 'rotation');
     await _rotate(tester, landscape: false);
 
     // Reference tab with a search typed in.
     await selectTab(tester, ShellTab.reference);
     final search = find.byKey(ReferenceScreen.searchFieldKey);
-    await tester.tap(search);
-    await tester.enterText(search, 'CQ');
-    await settle(tester);
+    await typeInto(tester, search, 'CQ');
     for (final landscape in [true, false]) {
       await _rotate(tester, landscape: landscape);
       expect(find.byType(ReferenceScreen), findsOneWidget);
-      expect(tester.widget<TextField>(search).controller!.text, 'CQ');
-      expect(_focusedField().controller.text, 'CQ');
+      expect(_field(tester, search).controller.text, 'CQ');
+      expect(_field(tester, search).focusNode.hasPrimaryFocus, isTrue);
     }
 
     // A receive drill with an answer being typed.
     FocusManager.instance.primaryFocus?.unfocus();
     await selectTab(tester, ShellTab.learn);
-    final home = tester.widget<LearnHome>(find.byType(LearnHome));
-    if (home.controller.learnerStage == LearnerStage.firstUse) {
-      await tapHittable(
-        tester,
-        find.byKey(const ValueKey('placement-skip-intro')),
-        'explicit lesson challenge',
-      );
-    } else {
-      await tapText(tester, s.learnContinueLesson);
-    }
+    await tapHittable(
+      tester,
+      find.byKey(const ValueKey('placement-skip-intro')),
+      'explicit lesson challenge',
+    );
     expect(find.byType(ReceiveDrillScreen), findsOneWidget);
     final answer = find.descendant(
       of: find.byType(ReceiveDrillScreen),
       matching: find.byType(TextField),
     );
-    await tester.tap(answer);
-    await tester.enterText(answer, 'KM');
-    await settle(tester);
+    await typeInto(tester, answer, 'KM');
     for (final landscape in [true, false]) {
       await _rotate(tester, landscape: landscape);
       expect(find.byType(ReceiveDrillScreen), findsOneWidget);
-      expect(tester.widget<TextField>(answer).controller!.text, 'KM');
-      expect(_focusedField().controller.text, 'KM');
+      expect(_field(tester, answer).controller.text, 'KM');
+      expect(_field(tester, answer).focusNode.hasPrimaryFocus, isTrue);
     }
+    await app.quit(tester);
   }, skip: !_mobile);
 }

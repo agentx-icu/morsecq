@@ -117,6 +117,147 @@ void main() {
     expect(found, isEmpty);
   });
 
+  testWidgets('the layout sweep scrolls the active view only', (tester) async {
+    final active = ScrollController();
+    final hidden = ScrollController();
+    addTearDown(active.dispose);
+    addTearDown(hidden.dispose);
+    Widget list(ScrollController controller) => SizedBox(
+      height: 100,
+      child: ListView(
+        controller: controller,
+        children: const [SizedBox(height: 300)],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            list(active),
+            Offstage(child: list(hidden)),
+          ],
+        ),
+      ),
+    );
+    expect(hidden.position.maxScrollExtent, greaterThan(0));
+    expect(await scrollAll(tester, toEnd: true), isTrue);
+    expect(active.offset, active.position.maxScrollExtent);
+    expect(hidden.offset, 0);
+  });
+
+  testWidgets('a truncated row between the scroll boundaries is reported', (
+    tester,
+  ) async {
+    final found = await sweep(tester, () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 240,
+              child: ListView.builder(
+                itemExtent: 40,
+                itemCount: 24,
+                itemBuilder: (_, index) => index == 12
+                    ? const Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 60,
+                          child: Text(
+                            'clipped middle row',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                    : const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+    expect(found, contains(endsWith('truncated "clipped middle row"')));
+  });
+
+  testWidgets('reports text cut by an explicit enclosing ClipRect', (
+    tester,
+  ) async {
+    final found = await _truncated(
+      tester,
+      const SizedBox(
+        width: 50,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.centerLeft,
+            maxWidth: 240,
+            child: Text('Words behind clip'),
+          ),
+        ),
+      ),
+    );
+    expect(found, contains('clipped "Words behind clip"'));
+  });
+
+  testWidgets('accepts text partly outside a clipped scroll viewport', (
+    tester,
+  ) async {
+    final controller = ScrollController(initialScrollOffset: 10);
+    addTearDown(controller.dispose);
+    final found = await _truncated(
+      tester,
+      SizedBox(
+        width: 250,
+        height: 60,
+        child: ClipRect(
+          child: SingleChildScrollView(
+            controller: controller,
+            child: const Column(
+              children: [
+                Text('Partly scrolled row', style: TextStyle(fontSize: 20)),
+                SizedBox(height: 100),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(controller.offset, 10);
+    expect(found, isEmpty);
+  });
+
+  testWidgets('reports an ellipsis that replaces all input glyphs', (
+    tester,
+  ) async {
+    final found = await _truncated(
+      tester,
+      const SizedBox(
+        width: 10,
+        child: Text(
+          'No glyph fits',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+    expect(found, contains('truncated "No glyph fits"'));
+  });
+
+  testWidgets('the default presence check detects a disappearing screen', (
+    tester,
+  ) async {
+    final found = await sweepScreen(
+      tester,
+      const Locale('en'),
+      (training, playback) => Builder(
+        builder: (context) => MediaQuery.sizeOf(context).width == 390
+            ? const Scaffold(body: Center(child: Text('Scene content')))
+            : const SizedBox.shrink(),
+      ),
+    );
+    expect(found, contains('iPhone SE@1.0: scene state lost'));
+  });
+
   group('seenScene', () {
     Future<void> pump(WidgetTester tester, {required bool withDialog}) =>
         tester.pumpWidget(
