@@ -170,4 +170,77 @@ void main() {
     expect(sink.isOn, isFalse);
     expect(profiles.saved, isEmpty, reason: 'testing saves nothing');
   });
+
+  for (final mode in [KeyerMode.straight, KeyerMode.iambicB]) {
+    testWidgets('release can be tapped while holding a ${mode.name} key', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(1206, 2622);
+      tester.view.padding = const FakeViewPadding(top: 186, bottom: 102);
+      addTearDown(tester.view.reset);
+      final profiles = KeyProfiles(InMemoryKeyValueStore());
+      addTearDown(profiles.dispose);
+      final sink = RecordingSink(clock: FakeClock());
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: profiles,
+          child: l10nApp(
+            theme: ThemeData(platform: TargetPlatform.iOS),
+            locale: const Locale('zh'),
+            home: KeyProfileEditorPage(
+              profile: KeyProfile.defaults.copyWith(
+                id: 'touch',
+                keyerMode: mode,
+              ),
+              testSink: sink,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final release = find.byKey(KeyTestArea.releaseKey);
+      await Scrollable.ensureVisible(tester.element(release), alignment: 0.45);
+      await tester.pumpAndSettle();
+      final paddles = find.byType(PaddleButtons);
+      final key = mode == KeyerMode.straight
+          ? find.byType(StraightKeyButton)
+          : find.descendant(
+              of: paddles,
+              matching: find.text(
+                tester.widget<PaddleButtons>(paddles).ditLabel,
+              ),
+            );
+      expect(release.hitTestable(), findsOneWidget);
+      expect(key.hitTestable(), findsOneWidget);
+
+      final held = await tester.startGesture(tester.getCenter(key), pointer: 1);
+      try {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(sink.isOn, isTrue);
+        expect(release.hitTestable(), findsOneWidget);
+        await tester.tap(release, pointer: 2);
+        await tester.pump();
+        expect(sink.isOn, isFalse);
+        expect(find.text('按键已释放'), findsOneWidget);
+      } finally {
+        await held.up();
+        await tester.pump();
+      }
+      expect(sink.isOn, isFalse);
+      if (mode == KeyerMode.straight) {
+        final position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        final before = position.pixels;
+        final testArea = tester.getRect(find.byType(KeyTestArea));
+        await tester.dragFrom(
+          Offset(testArea.left + 24, tester.getCenter(key).dy),
+          const Offset(0, 64),
+        );
+        await tester.pumpAndSettle();
+        expect(position.pixels, lessThan(before));
+      }
+    });
+  }
 }

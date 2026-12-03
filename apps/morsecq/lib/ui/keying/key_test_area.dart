@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:morse_core/morse_core.dart';
 import 'package:morse_io/morse_io.dart';
@@ -152,11 +153,23 @@ class _KeyTestAreaState extends State<KeyTestArea> {
             ),
             Text(s.keysTestNote, style: theme.textTheme.bodySmall),
             const SizedBox(height: 8),
-            keyer.widget(
-              key: ValueKey('key-test-$_generation'),
-              clock: _clock,
-              size: 96,
-              s: s,
+            RawGestureDetector(
+              // Claim only key touches. If the enclosing scroll view wins
+              // with the first finger down, it blocks the release button.
+              behavior: HitTestBehavior.deferToChild,
+              excludeFromSemantics: true,
+              gestures: {
+                EagerGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      EagerGestureRecognizer
+                    >(EagerGestureRecognizer.new, (_) {}),
+              },
+              child: keyer.widget(
+                key: ValueKey('key-test-$_generation'),
+                clock: _clock,
+                size: 96,
+                s: s,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
