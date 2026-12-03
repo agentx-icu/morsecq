@@ -75,7 +75,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   bool _recording = false;
   bool _changingPace = false;
   bool _backgrounded = false;
-  int _visibilityEpoch = 0;
+  int _playbackEpoch = 0;
   ReceiveOutcome? _outcome;
 
   TrainingController get _c => widget.controller;
@@ -98,7 +98,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     if (isDrillBackground(state)) {
       if (!_backgrounded) {
         setState(() => _backgrounded = true);
-        _visibilityEpoch++;
+        _playbackEpoch++;
       }
       _playback?.player.stop();
       _trials.pause();
@@ -182,6 +182,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   void _play(String id, List<MorseElement> elements, {_TrialPlayback? trial}) {
     final p = _playback;
     if (p == null || _backgrounded) return;
+    _playbackEpoch++;
     p.player.stop();
     setState(() {
       _playingId = id;
@@ -216,8 +217,12 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   }
 
   Future<void> _setBeginnerPace(bool on) async {
-    if (_trials.roundCount > 0 || _changingPace) return;
-    setState(() => _changingPace = true);
+    if (_trials.roundCount > 0 || _changingPace || _backgrounded) return;
+    final playbackEpoch = ++_playbackEpoch;
+    setState(() {
+      _changingPace = true;
+      _trialHeard = false;
+    });
     _playback?.player.stop();
     final t = _c.trainerSettings;
     final next = on
@@ -238,7 +243,9 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
         _changingPace = false;
         _previousTrialPlaybackCompleted = false;
       });
-      if (_step == _Step.trials) _playTrial();
+      if (_step == _Step.trials && playbackEpoch == _playbackEpoch) {
+        _playTrial();
+      }
     }
   }
 
@@ -247,17 +254,18 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
       FirstLessonScreen.beginnerEffectiveWpm;
 
   void _goTo(_Step step) {
+    final playbackEpoch = ++_playbackEpoch;
     _playback?.player.stop();
     setState(() {
       _step = step;
       _playingId = null;
     });
     if (step == _Step.trials && _lastRound == null) {
-      final visibilityEpoch = _visibilityEpoch;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted &&
-            visibilityEpoch == _visibilityEpoch &&
+            playbackEpoch == _playbackEpoch &&
             _step == _Step.trials &&
+            !_changingPace &&
             _trials.roundCount == 0) {
           _playTrial();
         }
@@ -276,15 +284,18 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   }
 
   /// Assistance is recorded only after a replay's output has completed.
-  Future<void> _replayTrial({bool slow = false}) => _playAfterRecovery(() {
-    if (_step == _Step.trials && _lastRound == null) _playTrial(slow: slow);
-  });
+  Future<void> _replayTrial({bool slow = false}) async {
+    if (_changingPace) return;
+    await _playAfterRecovery(() {
+      if (_step == _Step.trials && _lastRound == null) _playTrial(slow: slow);
+    });
+  }
 
   Future<void> _playAfterRecovery(VoidCallback play) async {
     if (_backgrounded) return;
-    final visibilityEpoch = _visibilityEpoch;
+    final playbackEpoch = ++_playbackEpoch;
     if (_audioFailed || _playback == null) await _createPlayback();
-    if (mounted && visibilityEpoch == _visibilityEpoch) play();
+    if (mounted && playbackEpoch == _playbackEpoch) play();
   }
 
   bool get _canAnswer =>

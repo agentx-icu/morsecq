@@ -34,6 +34,55 @@ Future<void> _trials(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a pace save across backgrounding does not restart playback', (
+    tester,
+  ) async {
+    final store = _ControlledStore();
+    final playback = FakeLearnPlaybackFactory();
+    final controller = TrainingController(
+      progressStore: InMemoryTrainerStore(),
+      settingsStore: store,
+      now: () => kTestNow,
+    );
+    await controller.load();
+    await controller.ensureTodayPlan();
+    addTearDown(controller.dispose);
+    final session = controller.startOnboardingSession();
+    await tester.pumpWidget(
+      l10nApp(
+        home: FirstLessonScreen(
+          controller: controller,
+          playback: playback,
+          trialSession: session,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _trials(tester);
+    playback.clock.advance(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+
+    final pace = find.byKey(const ValueKey('beginner-pace'));
+    await tester.ensureVisible(pace);
+    await tester.tap(pace);
+    await tester.pumpAndSettle();
+    final binding = tester.binding;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    playback.sink.clear();
+
+    store.saveGate.complete();
+    await tester.pumpAndSettle();
+    expect(session.timing.farnsworthWpm, 6);
+    expect(playback.sink.log.where((transition) => transition.$1), isEmpty);
+    final answer = find.byKey(ValueKey('trial-${session.currentDrill.text}'));
+    expect(tester.widget<FilledButton>(answer).onPressed, isNull);
+  });
+
   for (final fail in [false, true]) {
     testWidgets(
       'pace save ${fail ? 'failure' : 'delay'} keeps playback and history comparable',

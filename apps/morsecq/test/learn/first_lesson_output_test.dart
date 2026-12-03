@@ -14,11 +14,13 @@ import 'package:morsecq/ui/learn/onboarding/first_lesson_screen.dart';
 final class FailedOutput implements MorseSink {
   bool fail = true;
   bool failDisposalOnce = false;
+  int successfulMarks = 0;
   @override
   Future<void> prepare() async {}
   @override
   void on() {
     if (fail) throw StateError('Synthetic output route unavailable');
+    successfulMarks++;
   }
 
   @override
@@ -93,6 +95,43 @@ Future<ReceiveSession> _openTrials(
 }
 
 void main() {
+  testWidgets(
+    'a pending play cannot restart after leaving and returning to its step',
+    (tester) async {
+      final factory = FailedOutputFactory();
+      final controller = TrainingController(
+        progressStore: InMemoryTrainerStore(),
+        settingsStore: InMemoryTrainingSettingsStore(),
+      );
+      await controller.load();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          locale: const Locale('en'),
+          home: FirstLessonScreen(controller: controller, playback: factory),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, 'first-lesson-play');
+
+      final blocked = Completer<void>();
+      factory.blockedCreation = blocked.future;
+      await tap(tester, 'first-lesson-play');
+      await tap(tester, 'first-lesson-heard');
+      await tap(tester, 'first-lesson-previous');
+
+      factory.sink.fail = false;
+      blocked.complete();
+      await tester.pumpAndSettle();
+      expect(factory.sink.successfulMarks, 0);
+
+      await tap(tester, 'first-lesson-play');
+      expect(factory.sink.successfulMarks, 1);
+    },
+  );
+
   testWidgets('a prepared replay cannot start or enable answers while hidden', (
     tester,
   ) async {
