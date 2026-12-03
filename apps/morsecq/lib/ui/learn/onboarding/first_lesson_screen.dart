@@ -74,6 +74,8 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   int _correct = 0;
   bool _recording = false;
   bool _changingPace = false;
+  bool _backgrounded = false;
+  int _visibilityEpoch = 0;
   ReceiveOutcome? _outcome;
 
   TrainingController get _c => widget.controller;
@@ -83,16 +85,25 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   void initState() {
     super.initState();
     _trials = widget.trialSession ?? _c.startOnboardingSession();
-    WidgetsBinding.instance.addObserver(this);
+    final binding = WidgetsBinding.instance;
+    final lifecycle = binding.lifecycleState;
+    _backgrounded = lifecycle != null && isDrillBackground(lifecycle);
+    if (_backgrounded) _trials.pause();
+    binding.addObserver(this);
     unawaited(_createPlayback());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (isDrillBackground(state)) {
+      if (!_backgrounded) {
+        setState(() => _backgrounded = true);
+        _visibilityEpoch++;
+      }
       _playback?.player.stop();
       _trials.pause();
     } else if (state == AppLifecycleState.resumed) {
+      if (_backgrounded) setState(() => _backgrounded = false);
       _trials.resume();
     }
   }
@@ -126,7 +137,9 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
     _sub = created.player.events.listen((event) {
       if ((event is PlayerCompleted || event is PlayerStopped) && mounted) {
         setState(() {
-          if (event is PlayerCompleted && _playingId != null) {
+          if (event is PlayerCompleted &&
+              !_backgrounded &&
+              _playingId != null) {
             _revealed.add(_playingId!);
             final trial = _playingTrial;
             if (trial != null) {
@@ -168,7 +181,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
 
   void _play(String id, List<MorseElement> elements, {_TrialPlayback? trial}) {
     final p = _playback;
-    if (p == null) return;
+    if (p == null || _backgrounded) return;
     p.player.stop();
     setState(() {
       _playingId = id;
@@ -240,8 +253,14 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
       _playingId = null;
     });
     if (step == _Step.trials && _lastRound == null) {
+      final visibilityEpoch = _visibilityEpoch;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _trials.roundCount == 0) _playTrial();
+        if (mounted &&
+            visibilityEpoch == _visibilityEpoch &&
+            _step == _Step.trials &&
+            _trials.roundCount == 0) {
+          _playTrial();
+        }
       });
     }
   }
@@ -257,14 +276,19 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
   }
 
   /// Assistance is recorded only after a replay's output has completed.
-  Future<void> _replayTrial({bool slow = false}) async {
+  Future<void> _replayTrial({bool slow = false}) => _playAfterRecovery(() {
+    if (_step == _Step.trials && _lastRound == null) _playTrial(slow: slow);
+  });
+
+  Future<void> _playAfterRecovery(VoidCallback play) async {
+    if (_backgrounded) return;
+    final visibilityEpoch = _visibilityEpoch;
     if (_audioFailed || _playback == null) await _createPlayback();
-    if (mounted && _step == _Step.trials && _lastRound == null) {
-      _playTrial(slow: slow);
-    }
+    if (mounted && visibilityEpoch == _visibilityEpoch) play();
   }
 
-  bool get _canAnswer => _trialHeard && !_audioFailed && !_changingPace;
+  bool get _canAnswer =>
+      _trialHeard && !_audioFailed && !_changingPace && !_backgrounded;
 
   void _answer(String answer) {
     if (_trials.isFinished || _lastRound != null || !_canAnswer) return;
@@ -394,10 +418,9 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
           key: const ValueKey('first-lesson-play'),
           onPressed: _playback == null && !_audioFailed
               ? null
-              : () async {
-                  if (_audioFailed) await _createPlayback();
-                  if (mounted) _playText(_pair.first);
-                },
+              : () => _playAfterRecovery(() {
+                  if (_step == _Step.hear) _playText(_pair.first);
+                }),
           icon: Icon(
             _playingId == _pair.first ? Icons.volume_up : Icons.play_arrow,
           ),
