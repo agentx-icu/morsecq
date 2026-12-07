@@ -948,7 +948,7 @@ class SDe extends S {
   String get referenceNoResults => 'Keine passenden Suchergebnisse.';
 
   @override
-  String get referenceSectionAlphabet => 'Alphabet';
+  String get referenceSectionAlphabet => 'Buchstaben und Ziffern';
 
   @override
   String get referenceSectionPunctuation => 'Satzzeichen';
@@ -1134,7 +1134,7 @@ class SDe extends S {
   String get statsCharsTitle => 'Zeichen';
 
   @override
-  String get statsCharsSubtitle => 'Koch-Reihenfolge. Tippe auf ein Zeichen für Details.';
+  String get statsCharsSubtitle => 'Koch-Reihenfolge. Die kleine Zahl gibt die Versuche an. Tippe für Details auf ein Zeichen.';
 
   @override
   String get statsCharsNotStarted => 'Noch nicht geübt';
@@ -2714,7 +2714,12 @@ class SDe extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '$introduced eingeführt · $mastered gemeistert';
+    return '$introduced eingeführt · $mastered beim aktuellen Tempo gemeistert';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '$introduced eingeführt · $mastered bisher insgesamt gemeistert';
   }
 
   @override
@@ -2904,16 +2909,16 @@ class SDe extends S {
   }
 
   @override
-  String get firstLessonHearTitle => 'Hörst du es?';
+  String get firstLessonHearTitle => 'Kannst du das Signal wahrnehmen?';
 
   @override
-  String get firstLessonHearBody => 'Tippe auf Abspielen. Du solltest ein kurzes Piepmuster hören (oder Blitz / Vibration bemerken, falls aktiv).';
+  String get firstLessonHearBody => 'Tippe auf Wiedergabe. Achte je nach aktivierter Rückmeldung auf Töne, Licht oder Vibration.';
 
   @override
-  String get firstLessonHeard => 'Ich habe es gehört';
+  String get firstLessonHeard => 'Signal wahrgenommen';
 
   @override
-  String get firstLessonNotHeard => 'Ich habe nichts gehört';
+  String get firstLessonNotHeard => 'Kein Signal';
 
   @override
   String get firstLessonNoSoundTitle => 'Kein Ton?';
@@ -3035,7 +3040,7 @@ class SDe extends S {
   String get learnPresetStandard => 'Standard 20 / 8';
 
   @override
-  String get learnPresetHelp => 'Zeichen klingen in beiden mit 20 WPM; das Anfängertempo lässt längere Pausen dazwischen (6 WPM effektiv).';
+  String get learnPresetHelp => 'Beide Vorgaben senden Zeichen mit 20 WPM. Die Zeichenpausen ergeben 6 WPM effektives Tempo für Anfänger und 8 WPM für Standard.';
 
   @override
   String get learnPlanStepIntro => 'Erste Lektion';
@@ -3922,4 +3927,16 @@ class SDe extends S {
 
   @override
   String get localWriteRetry => 'Die Änderungen konnten nicht gespeichert werden. Prüfe den lokalen Speicher und versuche es erneut.';
+
+  @override
+  String get statsChooseSession => 'Übung auswählen';
+
+  @override
+  String get statsChooseDate => 'Datum auswählen';
+
+  @override
+  String get statsChoosePair => 'Zeichenpaar auswählen';
+
+  @override
+  String get keysChangeBindings => 'Tastenbelegung ändern';
 }

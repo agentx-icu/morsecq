@@ -21,4 +21,4 @@ tool/screenshots/capture.sh --locales en,zh,zh_Hant,ja,ko,de,fr,es,pt,ru --style
 
 常规 Flutter 测试 `test/screenshots/shot_config_test.dart` 覆盖参数解析和实际样式应用；`python3 tool/screenshots/capture_import_test.py` 使用私有 PNG 验证导入和发布边界。实际矩阵导出按需开启（`MORSECQ_RENDER_MATRIX=true`、`MORSECQ_MATRIX_DIR`、`MORSECQ_MATRIX_FONT`，可另设等宽 / 衬线字体路径），常规应用测试不导出视觉资产。
 
-每个平台标准图库要求英文与简体中文各 **12 个场景，共 24 张 PNG**：`learn_home,stats,training_settings,receive_drill,send_practice,first_lesson,receive_summary,guided_send,reference,translator,listen,me`。三个教学场景来自实际页面，抄报总结在真实播放与答题完成后捕获。
+每个平台标准图库要求英文与简体中文各 **15 个场景，共 30 张 PNG**。引导发报首图展示当前步骤和示范播放按钮。发报结果来自实际触键。收听图同时展示待机界面和应用解码合成信号的结果。抄报总结在播放与答题完成后捕获。

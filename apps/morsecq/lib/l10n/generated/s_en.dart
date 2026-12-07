@@ -947,7 +947,7 @@ class SEn extends S {
   String get referenceNoResults => 'Nothing matches your search.';
 
   @override
-  String get referenceSectionAlphabet => 'Alphabet';
+  String get referenceSectionAlphabet => 'Letters & numbers';
 
   @override
   String get referenceSectionPunctuation => 'Punctuation';
@@ -1133,7 +1133,7 @@ class SEn extends S {
   String get statsCharsTitle => 'Characters';
 
   @override
-  String get statsCharsSubtitle => 'Koch order. Tap a character for detail.';
+  String get statsCharsSubtitle => 'Koch order. The small number counts attempts. Tap a character for details.';
 
   @override
   String get statsCharsNotStarted => 'Not practised yet';
@@ -2713,7 +2713,12 @@ class SEn extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '$introduced introduced · $mastered mastered';
+    return '$introduced introduced · $mastered mastered at current speed';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '$introduced introduced · $mastered mastered historically';
   }
 
   @override
@@ -2903,16 +2908,16 @@ class SEn extends S {
   }
 
   @override
-  String get firstLessonHearTitle => 'Can you hear it?';
+  String get firstLessonHearTitle => 'Can you sense the signal?';
 
   @override
-  String get firstLessonHearBody => 'Tap Play. You should hear a short pattern of beeps (or see a flash / feel a vibration if those are on).';
+  String get firstLessonHearBody => 'Tap Play. Look, listen or feel for the signal using the feedback enabled on your device.';
 
   @override
-  String get firstLessonHeard => 'I heard it';
+  String get firstLessonHeard => 'I sensed the signal';
 
   @override
-  String get firstLessonNotHeard => 'I heard nothing';
+  String get firstLessonNotHeard => 'No signal';
 
   @override
   String get firstLessonNoSoundTitle => 'No sound?';
@@ -3034,7 +3039,7 @@ class SEn extends S {
   String get learnPresetStandard => 'Standard 20 / 8';
 
   @override
-  String get learnPresetHelp => 'Characters sound at 20 WPM in both; the beginner pace leaves longer pauses between them (6 WPM effective).';
+  String get learnPresetHelp => 'Both presets send characters at 20 WPM. Longer pauses give an effective speed of 6 WPM for Beginner or 8 WPM for Standard.';
 
   @override
   String get learnPlanStepIntro => 'First lesson';
@@ -3921,4 +3926,16 @@ class SEn extends S {
 
   @override
   String get localWriteRetry => 'Couldn\'t save your changes. Check local storage and try again.';
+
+  @override
+  String get statsChooseSession => 'Choose a session';
+
+  @override
+  String get statsChooseDate => 'Choose a date';
+
+  @override
+  String get statsChoosePair => 'Choose a character pair';
+
+  @override
+  String get keysChangeBindings => 'Change key bindings';
 }

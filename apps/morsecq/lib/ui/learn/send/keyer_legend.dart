@@ -4,6 +4,7 @@ import 'package:morse_session/morse_session.dart';
 import '../../../i18n/l10n_extension.dart';
 import '../../../keying/key_profile.dart';
 import '../../../keying/key_profiles.dart';
+import '../../keying/key_setup_page.dart';
 
 /// Desktop hint under the on-screen key(s): which keyboard keys drive them.
 /// Hidden on touch platforms by the caller.
@@ -21,7 +22,7 @@ class KeyerLegend extends StatelessWidget {
         : mode.isPaddle
         ? context.s.learnLegendPaddles
         : context.s.learnLegendStraight;
-    return Row(
+    final hint = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         Icon(
@@ -38,6 +39,17 @@ class KeyerLegend extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
+        ),
+      ],
+    );
+    if (theme.platform != TargetPlatform.macOS || !mode.isPaddle) return hint;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        hint,
+        TextButton(
+          onPressed: () => KeySetupPage.open(context),
+          child: Text(context.s.keysChangeBindings),
         ),
       ],
     );

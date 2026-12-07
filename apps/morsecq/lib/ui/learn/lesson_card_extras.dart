@@ -90,9 +90,14 @@ class ChipLegend extends StatelessWidget {
                 height: 10,
                 decoration: BoxDecoration(
                   color: chipColors(context, state).$1,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(
+                    state == CharChipState.newest ? 3 : 6,
+                  ),
                   border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
+                    color: state == CharChipState.newest
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.outlineVariant,
+                    width: state == CharChipState.newest ? 2 : 1,
                   ),
                 ),
               ),

@@ -931,7 +931,7 @@ class SKo extends S {
   String get referenceNoResults => '검색과 일치하는 항목이 없습니다.';
 
   @override
-  String get referenceSectionAlphabet => '문자표';
+  String get referenceSectionAlphabet => '글자와 숫자';
 
   @override
   String get referenceSectionPunctuation => '문장 부호';
@@ -1117,7 +1117,7 @@ class SKo extends S {
   String get statsCharsTitle => '문자';
 
   @override
-  String get statsCharsSubtitle => 'Koch 학습 순서입니다. 문자를 탭하면 자세히 볼 수 있습니다.';
+  String get statsCharsSubtitle => 'Koch 순서입니다. 작은 숫자는 시도 횟수입니다. 문자를 누르면 자세히 볼 수 있습니다.';
 
   @override
   String get statsCharsNotStarted => '아직 연습하지 않았습니다';
@@ -2693,7 +2693,12 @@ class SKo extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '도입 $introduced개 · 숙달 $mastered개';
+    return '도입 $introduced개 · 현재 속도에서 숙달 $mastered개';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '도입 $introduced개 · 전체 기록 기준 숙달 $mastered개';
   }
 
   @override
@@ -2882,16 +2887,16 @@ class SKo extends S {
   }
 
   @override
-  String get firstLessonHearTitle => '들리나요?';
+  String get firstLessonHearTitle => '신호가 느껴지나요?';
 
   @override
-  String get firstLessonHearBody => '재생을 탭하세요. 짧은 신호음 패턴이 들려야 합니다 (화면 깜박임이나 진동을 켰다면 그것도).';
+  String get firstLessonHearBody => '재생을 누르세요. 기기에서 켠 소리, 화면 깜박임 또는 진동으로 신호를 확인하세요.';
 
   @override
-  String get firstLessonHeard => '들렸어요';
+  String get firstLessonHeard => '신호를 느꼈어요';
 
   @override
-  String get firstLessonNotHeard => '아무것도 안 들려요';
+  String get firstLessonNotHeard => '신호를 느끼지 못했어요';
 
   @override
   String get firstLessonNoSoundTitle => '소리가 안 나나요?';
@@ -3013,7 +3018,7 @@ class SKo extends S {
   String get learnPresetStandard => '표준 20 / 8';
 
   @override
-  String get learnPresetHelp => '두 프리셋 모두 문자는 20 WPM으로 들립니다. 초보자 속도는 문자 사이 간격이 더 깁니다 (유효 6 WPM).';
+  String get learnPresetHelp => '두 설정 모두 문자 속도는 20 WPM입니다. 문자 사이 간격에 따라 유효 속도는 초보자 6 WPM, 표준 8 WPM입니다.';
 
   @override
   String get learnPlanStepIntro => '첫 레슨';
@@ -3900,4 +3905,16 @@ class SKo extends S {
 
   @override
   String get localWriteRetry => '변경 사항을 저장할 수 없습니다. 기기의 저장 공간을 확인한 후 다시 시도하세요.';
+
+  @override
+  String get statsChooseSession => '연습 선택';
+
+  @override
+  String get statsChooseDate => '날짜 선택';
+
+  @override
+  String get statsChoosePair => '문자 쌍 선택';
+
+  @override
+  String get keysChangeBindings => '키 설정 변경';
 }

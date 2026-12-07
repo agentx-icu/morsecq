@@ -45,11 +45,11 @@ void main() {
       await _pump(tester);
       await tester.enterText(find.byKey(TextToMorseView.inputKey), 'SOS');
       await tester.pump();
-      expect(find.text(_display('... --- ...'), findRichText: true), findsOneWidget);
+      expect(find.bySemanticsLabel(_display('... --- ...')), findsOneWidget);
       await tester.enterText(find.byKey(TextToMorseView.inputKey), 'CQ DX');
       await tester.pump();
       expect(
-        find.text(_display('-.-. --.- / -.. -..-'), findRichText: true),
+        find.bySemanticsLabel(_display('-.-. --.- / -.. -..-')),
         findsOneWidget,
       );
     });
@@ -59,7 +59,7 @@ void main() {
       await _pump(tester);
       await tester.enterText(find.byKey(TextToMorseView.inputKey), 'K <AR> é');
       await tester.pump();
-      expect(find.text(_display('-.- / .-.-.'), findRichText: true), findsOneWidget);
+      expect(find.bySemanticsLabel(_display('-.- / .-.-.')), findsOneWidget);
       expect(find.text(en.referenceSkippedChars('é')), findsOneWidget);
     });
 
@@ -70,9 +70,8 @@ void main() {
       await tester.pump();
       // 中 = 0022, 文 = 2429: the digits are what goes on the key.
       expect(
-        find.text(
+        find.bySemanticsLabel(
           _display('-.-. --.- / ----- ----- ..--- ..--- / ..--- ....- ..--- ----.'),
-          findRichText: true,
         ),
         findsOneWidget,
       );

@@ -986,7 +986,7 @@ class SRu extends S {
   String get referenceNoResults => 'По вашему запросу ничего не найдено.';
 
   @override
-  String get referenceSectionAlphabet => 'Алфавит';
+  String get referenceSectionAlphabet => 'Буквы и цифры';
 
   @override
   String get referenceSectionPunctuation => 'Знаки препинания';
@@ -1172,7 +1172,7 @@ class SRu extends S {
   String get statsCharsTitle => 'Символы';
 
   @override
-  String get statsCharsSubtitle => 'В порядке Коха. Нажмите на символ для подробностей.';
+  String get statsCharsSubtitle => 'Порядок Коха. Малое число показывает количество попыток. Нажмите знак, чтобы увидеть подробности.';
 
   @override
   String get statsCharsNotStarted => 'Ещё не изучался';
@@ -2760,7 +2760,12 @@ class SRu extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return 'Введено: $introduced · освоено: $mastered';
+    return 'Введено: $introduced · освоено на текущей скорости: $mastered';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return 'Введено: $introduced · освоено за всё время: $mastered';
   }
 
   @override
@@ -2951,16 +2956,16 @@ class SRu extends S {
   }
 
   @override
-  String get firstLessonHearTitle => 'Слышно?';
+  String get firstLessonHearTitle => 'Вы ощущаете сигнал?';
 
   @override
-  String get firstLessonHearBody => 'Нажмите «Играть». Вы должны услышать короткий сигнал (или увидеть вспышку / почувствовать вибрацию, если они включены).';
+  String get firstLessonHearBody => 'Нажмите кнопку воспроизведения. В зависимости от настроек устройства сигнал можно услышать, увидеть или почувствовать по вибрации.';
 
   @override
-  String get firstLessonHeard => 'Слышу';
+  String get firstLessonHeard => 'Сигнал есть';
 
   @override
-  String get firstLessonNotHeard => 'Ничего не слышно';
+  String get firstLessonNotHeard => 'Нет сигнала';
 
   @override
   String get firstLessonNoSoundTitle => 'Нет звука?';
@@ -3082,7 +3087,7 @@ class SRu extends S {
   String get learnPresetStandard => 'Стандарт 20 / 8';
 
   @override
-  String get learnPresetHelp => 'В обоих вариантах символы звучат на 20 WPM; темп для новичка делает паузы между ними длиннее (6 WPM эффективно).';
+  String get learnPresetHelp => 'Оба режима передают знаки со скоростью 20 WPM. За счёт пауз эффективная скорость составляет 6 WPM для начинающих и 8 WPM в стандартном режиме.';
 
   @override
   String get learnPlanStepIntro => 'Первый урок';
@@ -3969,4 +3974,16 @@ class SRu extends S {
 
   @override
   String get localWriteRetry => 'Не удалось сохранить изменения. Проверьте локальное хранилище и повторите попытку.';
+
+  @override
+  String get statsChooseSession => 'Выберите тренировку';
+
+  @override
+  String get statsChooseDate => 'Выберите дату';
+
+  @override
+  String get statsChoosePair => 'Выберите пару знаков';
+
+  @override
+  String get keysChangeBindings => 'Изменить назначение клавиш';
 }

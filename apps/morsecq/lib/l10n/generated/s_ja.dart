@@ -931,7 +931,7 @@ class SJa extends S {
   String get referenceNoResults => '検索に一致する項目がありません。';
 
   @override
-  String get referenceSectionAlphabet => '文字表';
+  String get referenceSectionAlphabet => '英字と数字';
 
   @override
   String get referenceSectionPunctuation => '句読点';
@@ -1117,7 +1117,7 @@ class SJa extends S {
   String get statsCharsTitle => '文字';
 
   @override
-  String get statsCharsSubtitle => 'Koch 法の順番です。文字をタップすると詳細を表示します。';
+  String get statsCharsSubtitle => 'Koch 順。小さな数字は試行回数です。文字をタップすると詳細が表示されます。';
 
   @override
   String get statsCharsNotStarted => 'まだ練習していません';
@@ -2693,7 +2693,12 @@ class SJa extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '導入済み $introduced · 習得済み $mastered';
+    return '導入済み $introduced · 現在の速度で習得済み $mastered';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '導入済み $introduced · 全履歴で習得済み $mastered';
   }
 
   @override
@@ -2882,16 +2887,16 @@ class SJa extends S {
   }
 
   @override
-  String get firstLessonHearTitle => '聞こえますか？';
+  String get firstLessonHearTitle => '信号を感じ取れますか？';
 
   @override
-  String get firstLessonHearBody => '再生をタップしてください。短いビープ音のパターンが聞こえるはずです（点滅や振動をオンにしていればそれも）。';
+  String get firstLessonHearBody => '再生をタップしてください。端末で有効な音、画面の点滅、振動のいずれかで信号を確認します。';
 
   @override
-  String get firstLessonHeard => '聞こえた';
+  String get firstLessonHeard => '信号を確認できた';
 
   @override
-  String get firstLessonNotHeard => '何も聞こえない';
+  String get firstLessonNotHeard => '信号を確認できない';
 
   @override
   String get firstLessonNoSoundTitle => '音が出ない？';
@@ -3013,7 +3018,7 @@ class SJa extends S {
   String get learnPresetStandard => '標準 20 / 8';
 
   @override
-  String get learnPresetHelp => 'どちらも文字は20 WPMで鳴ります。初心者ペースは文字間の間隔を長くします（実効6 WPM）。';
+  String get learnPresetHelp => 'どちらも文字速度は 20 WPM です。文字間隔の違いにより、実効速度は初心者が 6 WPM、標準が 8 WPM です。';
 
   @override
   String get learnPlanStepIntro => '最初のレッスン';
@@ -3900,4 +3905,16 @@ class SJa extends S {
 
   @override
   String get localWriteRetry => '変更を保存できませんでした。端末のストレージを確認して、もう一度お試しください。';
+
+  @override
+  String get statsChooseSession => '練習を選択';
+
+  @override
+  String get statsChooseDate => '日付を選択';
+
+  @override
+  String get statsChoosePair => '文字の組を選択';
+
+  @override
+  String get keysChangeBindings => 'キー割り当てを変更';
 }

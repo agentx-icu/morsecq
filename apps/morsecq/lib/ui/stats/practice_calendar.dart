@@ -91,7 +91,7 @@ class _PracticeCalendarState extends State<PracticeCalendar> {
           const SizedBox(height: 8),
           StatsDetailsPicker(
             key: ObjectKey(widget.snapshot),
-            label: s.statsCalendarTitle,
+            label: s.statsChooseDate,
             options: [
               for (final day in days)
                 '${s.statsCalendarDay(DateFormat.yMd(locale).format(day.day), day.chars)}'

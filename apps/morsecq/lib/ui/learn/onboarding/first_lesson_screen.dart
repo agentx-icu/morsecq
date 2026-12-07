@@ -423,9 +423,16 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
             icon: const Icon(Icons.arrow_back),
             label: Text(MaterialLocalizations.of(context).backButtonTooltip),
           );
+    final playedFirstSignal = _revealed.contains(_pair.first);
+    final playButton = playedFirstSignal
+        ? FilledButton.tonalIcon
+        : FilledButton.icon;
+    final confirmButton = playedFirstSignal
+        ? FilledButton.new
+        : OutlinedButton.new;
     final controls = switch (_step) {
       _Step.hear => [
-        FilledButton.tonalIcon(
+        playButton(
           key: const ValueKey('first-lesson-play'),
           onPressed: _playback == null && !_audioFailed
               ? null
@@ -439,7 +446,7 @@ class _FirstLessonScreenState extends State<FirstLessonScreen>
             _heardNothing ? s.firstLessonPlayAgain : s.firstLessonPlay,
           ),
         ),
-        FilledButton(
+        confirmButton(
           key: const ValueKey('first-lesson-heard'),
           onPressed: () => _goTo(_Step.sounds),
           child: Text(

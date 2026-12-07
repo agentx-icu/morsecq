@@ -948,7 +948,7 @@ class SEs extends S {
   String get referenceNoResults => 'No hay resultados para tu búsqueda.';
 
   @override
-  String get referenceSectionAlphabet => 'Alfabeto';
+  String get referenceSectionAlphabet => 'Letras y números';
 
   @override
   String get referenceSectionPunctuation => 'Puntuación';
@@ -1134,7 +1134,7 @@ class SEs extends S {
   String get statsCharsTitle => 'Caracteres';
 
   @override
-  String get statsCharsSubtitle => 'Orden Koch. Toca un carácter para ver los detalles.';
+  String get statsCharsSubtitle => 'Orden Koch. El número pequeño indica los intentos. Toca un carácter para ver los detalles.';
 
   @override
   String get statsCharsNotStarted => 'Aún sin practicar';
@@ -2714,7 +2714,12 @@ class SEs extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '$introduced presentados · $mastered dominados';
+    return '$introduced presentados · $mastered dominados a la velocidad actual';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '$introduced presentados · $mastered dominados en el historial';
   }
 
   @override
@@ -2904,16 +2909,16 @@ class SEs extends S {
   }
 
   @override
-  String get firstLessonHearTitle => '¿Lo oyes?';
+  String get firstLessonHearTitle => '¿Percibes la señal?';
 
   @override
-  String get firstLessonHearBody => 'Toca Reproducir. Deberías oír un patrón corto de pitidos (o ver un destello / notar una vibración si están activos).';
+  String get firstLessonHearBody => 'Toca Reproducir. Según las opciones activadas, puedes oír la señal, ver un destello o sentir una vibración.';
 
   @override
-  String get firstLessonHeard => 'Lo oí';
+  String get firstLessonHeard => 'Percibí la señal';
 
   @override
-  String get firstLessonNotHeard => 'No oí nada';
+  String get firstLessonNotHeard => 'No percibí la señal';
 
   @override
   String get firstLessonNoSoundTitle => '¿Sin sonido?';
@@ -3035,7 +3040,7 @@ class SEs extends S {
   String get learnPresetStandard => 'Estándar 20 / 8';
 
   @override
-  String get learnPresetHelp => 'Los caracteres suenan a 20 WPM en ambos; el ritmo principiante deja pausas más largas entre ellos (6 WPM efectivos).';
+  String get learnPresetHelp => 'Ambos ajustes envían caracteres a 20 WPM. Las pausas dan una velocidad efectiva de 6 WPM en Principiante y de 8 WPM en Estándar.';
 
   @override
   String get learnPlanStepIntro => 'Primera lección';
@@ -3922,4 +3927,16 @@ class SEs extends S {
 
   @override
   String get localWriteRetry => 'No se pudieron guardar los cambios. Revisa el almacenamiento local y vuelve a intentarlo.';
+
+  @override
+  String get statsChooseSession => 'Seleccionar una sesión';
+
+  @override
+  String get statsChooseDate => 'Seleccionar una fecha';
+
+  @override
+  String get statsChoosePair => 'Seleccionar un par de caracteres';
+
+  @override
+  String get keysChangeBindings => 'Cambiar la asignación de teclas';
 }

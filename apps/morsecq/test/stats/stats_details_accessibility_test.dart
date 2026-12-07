@@ -170,7 +170,7 @@ void main() {
         await _pump(tester, ConfusionHeatmap(snapshot: snapshot));
         final picker = find.byType(StatsDetailsPicker);
         var node = tester.getSemantics(picker);
-        expect(node.getSemanticsData().label, contains(en.statsHeatmapTitle));
+        expect(node.getSemanticsData().label, contains(en.statsChoosePair));
         expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
         node.owner!.performAction(node.id, SemanticsAction.tap);
         await tester.pumpAndSettle();

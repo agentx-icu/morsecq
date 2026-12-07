@@ -99,6 +99,16 @@ Future<void> _toNext(WidgetTester tester, _Lesson l, {int wrong = 0}) async {
 }
 
 void main() {
+  testWidgets('the initial output check puts playback before confirmation', (
+    tester,
+  ) async {
+    await _open(tester);
+    final confirm = find.byKey(const ValueKey('first-lesson-heard'));
+    expect(tester.widget(confirm), isA<OutlinedButton>());
+    expect(find.text('I sensed the signal'), findsOneWidget);
+    expect(find.text('No signal'), findsOneWidget);
+  });
+
   testWidgets('the first lesson explains the separate character thresholds', (
     tester,
   ) async {

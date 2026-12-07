@@ -6,15 +6,15 @@
 
 [第一课](linux/zh/first_lesson.png) · [抄报练习](linux/zh/receive_drill.png) · [练习总结](linux/zh/receive_summary.png) · [引导发报](linux/zh/guided_send.png)
 
-**手机布局（430 × 932）**。两张截图使用示例离线学习记录，展示浅色主题下的真实学习页和参考页。[学习页](compact/zh/learn_home.png) · [参考页](compact/zh/reference.png) · [界面渲染记录](https://github.com/agentx-icu/morsecq/actions/runs/45852365551)
+**手机布局（430 × 932）**。12 月 4 日使用本地 P2 修复版运行界面矩阵，展示带有示例离线学习记录的浅色学习页和参考页。[学习页](compact/zh/learn_home.png) · [参考页](compact/zh/reference.png)
 
 [第一课音频重试截图](compact/zh/first_lesson_audio_retry.png)显示 K/M 听辨遇到播放故障时的界面。这张图在 430 × 932 布局下渲染 `59ff029` 的第一课组件，并模拟音频输出失败。信号成功播完后，才能选择答案。
 
 ## 各平台截图
 
-Linux、Windows 和 macOS 图库由改版后的应用 `fe0d85a` 在对应平台运行截图流程生成，每个平台均有中文和英文的十二个场景。Linux 和 Windows 截图为 1280 × 800，macOS 为 1280 × 645。[原生截图记录](https://github.com/agentx-icu/morsecq/actions/runs/45852365519)
+2026 年 12 月 4 日的 macOS、iPhone、iPad、Android 图库使用基于 `381a092` 的本地 P2 修复版，各包含中英文 15 个场景。macOS 为 1280 × 800，iPhone 16 Pro Max 模拟器为 1320 × 2868，13 英寸 iPad Pro 模拟器为 2064 × 2752，Android 模拟器为 823 × 1829。
 
-iPhone、iPad 和 Android 图库展示较早版本 `e493213` 的界面。iPhone 模拟器截图为 1320 × 2868，iPad 为 2064 × 2752，Android 为 823 × 1829。
+Linux 图库同样来自 `381a092`。这组 1280 × 800 截图在 Ubuntu 24.04 的 GTK 环境中通过 Xvfb 采集，英文来自 arm64，简体中文来自 x86_64。[Windows Server 2022 实拍记录](https://github.com/agentx-icu/morsecq/actions/runs/47260089716)使用同一提交，生成中英文各 12 张截图，尺寸均为 1280 × 800。
 
 | 场景 | macos | ios | ipad | android | linux | windows |
 |---|---|---|---|---|---|---|
@@ -30,5 +30,14 @@ iPhone、iPad 和 Android 图库展示较早版本 `e493213` 的界面。iPhone 
 | translator | [PNG](macos/zh/translator.png) | [PNG](ios/zh/translator.png) | [PNG](ipad/zh/translator.png) | [PNG](android/zh/translator.png) | [PNG](linux/zh/translator.png) | [PNG](windows/zh/translator.png) |
 | listen | [PNG](macos/zh/listen.png) | [PNG](ios/zh/listen.png) | [PNG](ipad/zh/listen.png) | [PNG](android/zh/listen.png) | [PNG](linux/zh/listen.png) | [PNG](windows/zh/listen.png) |
 | me | [PNG](macos/zh/me.png) | [PNG](ios/zh/me.png) | [PNG](ipad/zh/me.png) | [PNG](android/zh/me.png) | [PNG](linux/zh/me.png) | [PNG](windows/zh/me.png) |
+
+### 解码示例
+
+引导发报首图显示当前步骤和示范按钮。发报示例通过实际触键输入目标字符。收听示例使用合成信号，由应用解码为 `CQ`。
+
+- macOS · [自由发报](macos/zh/send_practice_decoded.png) · [引导发报](macos/zh/guided_send_decoded.png) · [收听](macos/zh/listen_decoded.png)
+- iPhone · [自由发报](ios/zh/send_practice_decoded.png) · [引导发报](ios/zh/guided_send_decoded.png) · [收听](ios/zh/listen_decoded.png)
+- iPad · [自由发报](ipad/zh/send_practice_decoded.png) · [引导发报](ipad/zh/guided_send_decoded.png) · [收听](ipad/zh/listen_decoded.png)
+- Android · [自由发报](android/zh/send_practice_decoded.png) · [引导发报](android/zh/guided_send_decoded.png) · [收听](android/zh/listen_decoded.png)
 
 [截图流程](../../tool/screenshots/README.zh-CN.md) · [产品概念设计](../designs/product-2026-10-08/README.zh-CN.md)

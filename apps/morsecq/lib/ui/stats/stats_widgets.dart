@@ -89,7 +89,6 @@ class StatTile extends StatelessWidget {
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -156,7 +155,7 @@ class OverviewTiles extends StatelessWidget {
         value: snap.courseCompleted
             ? s.statsCoursePassed
             : s.statsLessonOf(snap.currentLesson, snap.lessonCount),
-        detail: s.learnCharsIntroducedMastered(
+        detail: s.statsCharsIntroducedMastered(
           snap.learnedChars.length,
           snap.learnedChars
               .where(
