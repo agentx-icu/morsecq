@@ -235,6 +235,21 @@ class PyramidTest(unittest.TestCase):
             time.sleep(0.25)
             self.assertFalse(marker.exists(), "child continued after a failed attempt")
 
+    def test_ios_caps_a_warm_test_without_resolving_packages_again(self):
+        result = self.run_integration(
+            ["a_test.dart", "b_test.dart"], ["--ci-ios-simulator", "phone"],
+            flutter=('mkdir -p build/ios/iphonesimulator/Runner.app\n'
+                     'touch build/ios/iphonesimulator/Runner.app/Info.plist'),
+            gtimeout='echo "bounded $*"; shift 2; exec "$@"',
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        attempts = [x for x in result.stdout.splitlines() if x.startswith("bounded ")]
+        self.assertEqual(len(attempts), 2)
+        self.assertIn("25m flutter test integration_test/a_test.dart", attempts[0])
+        self.assertIn("15m flutter test integration_test/b_test.dart", attempts[1])
+        for command in attempts:
+            self.assertIn("--no-pub", command)
+
     def test_ios_restarts_the_selected_simulator_after_a_timeout_or_failed_test(self):
         with tempfile.TemporaryDirectory(prefix="morsecq-ios-timeout-") as temp:
             root = Path(temp)
@@ -288,7 +303,9 @@ class PyramidTest(unittest.TestCase):
                     self.assertIn("xcrun simctl shutdown fixture-udid", events[1])
                     self.assertIn("xcrun simctl bootstatus fixture-udid -b", events[2])
                     self.assertIn("25m flutter test", events[0])
-                    self.assertIn("15m flutter test", events[3])
+                    self.assertIn("25m flutter test", events[3])
+                    self.assertIn("--no-pub", events[0])
+                    self.assertIn("--no-pub", events[3])
                     self.assertEqual(
                         events[0].split("flutter test", 1)[1],
                         events[3].split("flutter test", 1)[1],

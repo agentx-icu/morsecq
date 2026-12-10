@@ -48,18 +48,19 @@ if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
 fi
 
 run_file() {
+  local test_file=$1 attempt=$2
   if (( CI_IOS_SIMULATOR )); then
-    # The first Xcode build can take over 18 minutes on the hosted Intel Mac.
-    # Subsequent builds reuse the app and need less time to return a result.
+    # A built app makes the next file faster, but a restarted simulator still
+    # needs time to install the bundle and establish the debug connection.
     local limit=25m
-    if compgen -G 'build/ios/iphonesimulator/*.app/Info.plist' >/dev/null; then
+    if (( attempt == 1 )) && compgen -G 'build/ios/iphonesimulator/*.app/Info.plist' >/dev/null; then
       limit=15m
     fi
-    gtimeout --kill-after=30s "$limit" flutter test "$1" -d "$DEVICE" --reporter expanded
+    gtimeout --kill-after=30s "$limit" flutter test "$test_file" -d "$DEVICE" --reporter expanded --no-pub
   else
     # Let Bash resolve Flutter on Windows, where it is a batch file.
     python3 "$SCRIPT_DIR/run_with_deadline.py" "$ATTEMPT_TIMEOUT" \
-      "$FLUTTER_SHELL" -c 'exec flutter "$@"' _ test "$1" -d "$DEVICE"
+      "$FLUTTER_SHELL" -c 'exec flutter "$@"' _ test "$test_file" -d "$DEVICE"
   fi
 }
 
@@ -93,7 +94,7 @@ for f in integration_test/*_test.dart; do
   outcome=FAIL
   for attempt in 1 2; do
     echo "::group::$name on $DEVICE (attempt $attempt)"
-    if run_file "$f"; then
+    if run_file "$f" "$attempt"; then
       echo "::endgroup::"
       if [[ $attempt -eq 1 ]]; then
         outcome=PASS

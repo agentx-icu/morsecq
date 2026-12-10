@@ -237,7 +237,8 @@ jobs:
           pub-cache: false
 
       - name: Install dependencies
-        run: dart pub get --enforce-lockfile
+        working-directory: apps/morsecq
+        run: flutter pub get --enforce-lockfile
 
       - name: Drop flutter_soloud's cached CMake build
         run: bash tool/ci/clean_apple_plugin_cache.sh ios
