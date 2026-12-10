@@ -236,9 +236,11 @@ jobs:
           cache: true
           pub-cache: false
 
-      - name: Install dependencies
+      - name: Prepare Flutter and CocoaPods for simulator tests
         working-directory: apps/morsecq
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --debug --simulator --config-only --no-pub
 
       - name: Drop flutter_soloud's cached CMake build
         run: bash tool/ci/clean_apple_plugin_cache.sh ios

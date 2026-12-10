@@ -47,28 +47,15 @@ if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
   FLUTTER_SHELL="$(cygpath -w "$BASH")"
 fi
 
-if (( CI_IOS_SIMULATOR )); then
-  ios_attempt_log=$(mktemp "${TMPDIR:-/tmp}/morsecq-ios-attempt.XXXXXXXX")
-  trap 'rm -f "$ios_attempt_log"' EXIT
-fi
-
 run_file() {
   local test_file=$1 attempt=$2
   if (( CI_IOS_SIMULATOR )); then
-    # A built app makes the next file faster, but a restarted simulator still
-    # needs time to install the bundle and establish the debug connection.
-    if (( attempt == 2 )) &&
-        grep -Fxq 'No tests ran.' "$ios_attempt_log" &&
-        grep -Fxq 'Error waiting for a debug connection: The log reader failed unexpectedly' "$ios_attempt_log"; then
-      echo "Recovering the simulator debugger connection failure with XCTest for $test_file"
-      gtimeout --kill-after=30s 25m bash "$SCRIPT_DIR/run_ios_xctest.sh" "$test_file" "$DEVICE"
-      return $?
-    fi
+    # A cold build or simulator restart can take longer than a warm launch.
     local limit=25m
-    if (( attempt == 1 )) && compgen -G 'build/ios/iphonesimulator/*.app/Info.plist' >/dev/null; then
+    if (( attempt == 1 )) && [[ -f build/ios-xctest-derived/Build/Products/Debug-iphonesimulator/Runner.app/Info.plist ]]; then
       limit=15m
     fi
-    gtimeout --kill-after=30s "$limit" flutter test "$test_file" -d "$DEVICE" --reporter expanded --no-pub 2>&1 | tee "$ios_attempt_log"
+    gtimeout --kill-after=30s "$limit" bash "$SCRIPT_DIR/run_ios_xctest.sh" "$test_file" "$DEVICE"
   else
     # Let Bash resolve Flutter on Windows, where it is a batch file.
     python3 "$SCRIPT_DIR/run_with_deadline.py" "$ATTEMPT_TIMEOUT" \
