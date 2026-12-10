@@ -1,3 +1,5 @@
+import base64
+import json
 import os
 import shutil
 import subprocess
@@ -12,7 +14,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 class PyramidTest(unittest.TestCase):
-    def run_integration(self, files, arguments, flutter=None, env=None, **programs):
+    def run_integration(self, files, arguments, flutter=None, env=None, dart_defines=(), **programs):
         with tempfile.TemporaryDirectory(prefix="morsecq-integration-") as temp:
             root = Path(temp)
             scripts = root / "tool/ci"
@@ -20,8 +22,13 @@ class PyramidTest(unittest.TestCase):
             runner = scripts / "run_integration_tests.sh"
             shutil.copy(REPO / "tool/ci/run_integration_tests.sh", runner)
             shutil.copy(REPO / "tool/ci/run_with_deadline.py", scripts)
+            shutil.copy(REPO / "tool/ci/run_ios_xctest.sh", scripts)
             suite = root / "apps/morsecq/integration_test"
             suite.mkdir(parents=True)
+            if dart_defines:
+                config = suite.parent / "ios/Flutter/Generated.xcconfig"
+                config.parent.mkdir(parents=True)
+                config.write_text("DART_DEFINES=" + ",".join(dart_defines) + "\n")
             for name in files:
                 (suite / name).touch()
             programs["flutter"] = flutter or 'printf "FILE %s\\n" "$2"'
@@ -234,6 +241,57 @@ class PyramidTest(unittest.TestCase):
             release.touch()
             time.sleep(0.25)
             self.assertFalse(marker.exists(), "child continued after a failed attempt")
+
+    def test_ios_debugger_discovery_uses_one_native_retry_for_the_same_file(self):
+        connection_error = "Error waiting for a debug connection: The log reader failed unexpectedly"
+        key = "INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE="
+        def encode(value):
+            return base64.b64encode(value.encode()).decode()
+
+        preserved = encode("MORSECQ_SHOT_LOCALES=en,zh")
+        for native_status, passed in [(0, 1), (65, 0), (0, 0)]:
+            with self.subTest(native_status=native_status, passed=passed):
+                result = self.run_integration(
+                    ["reference_walk_test.dart"],
+                    ["--ci-ios-simulator", "fixture-udid"],
+                    flutter='echo "flutter attempt $2"; echo "No tests ran."; '
+                            'echo "$CONNECTION_ERROR" >&2; exit 1',
+                    gtimeout='shift 2; exec "$@"',
+                    dart_defines=[preserved, encode(key + "false")],
+                    xcodebuild='echo "native invocation $*"; '
+                               'while [[ $# -gt 0 ]]; do '
+                               'if [[ "$1" == -xcconfig ]]; then cat "$2"; fi; shift; done; '
+                               'exit "$NATIVE_STATUS"',
+                    xcrun='if [[ "$1" == xcresulttool ]]; then echo "$SUMMARY"; fi',
+                    env={
+                        "CONNECTION_ERROR": connection_error,
+                        "NATIVE_STATUS": str(native_status),
+                        "SUMMARY": json.dumps({"result": "Passed", "passedTests": passed,
+                                               "failedTests": 0, "skippedTests": 0}),
+                    },
+                )
+                self.assertEqual(result.stdout.count("flutter attempt "), 1, result.stdout)
+                self.assertEqual(result.stdout.count("native invocation "), 1, result.stdout)
+                self.assertIn("-destination id=fixture-udid", result.stdout)
+                self.assertIn("-only-testing:RunnerTests/MorseCQDartTests", result.stdout)
+                self.assertIn(f"DART_DEFINES={preserved},{encode(key + 'true')}", result.stdout)
+                self.assertNotIn(encode(key + "false"), result.stdout)
+                self.assertEqual(result.returncode, int(native_status != 0 or passed == 0),
+                                 result.stdout + result.stderr)
+
+    def test_ios_debugger_evidence_cannot_be_combined_across_files(self):
+        result = self.run_integration(
+            ["a_test.dart", "b_test.dart"], ["--ci-ios-simulator", "phone"],
+            flutter='if [[ "$2" == integration_test/a_test.dart ]]; then echo "No tests ran."; '
+                    'else echo "Error waiting for a debug connection: The log reader failed unexpectedly"; '
+                    'fi; exit 1',
+            gtimeout='shift 2; exec "$@"', xcrun='exit 0',
+            xcodebuild='echo "unexpected native fallback"; exit 0',
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("unexpected native fallback", result.stdout)
+        for name in ["a_test.dart", "b_test.dart"]:
+            self.assertIn(f"FAIL {name}", result.stdout)
 
     def test_ios_caps_a_warm_test_without_resolving_packages_again(self):
         result = self.run_integration(
