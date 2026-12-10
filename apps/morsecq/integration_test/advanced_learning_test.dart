@@ -13,6 +13,7 @@ import 'package:morsecq/ui/learn/learn_home.dart';
 import 'package:morsecq/ui/learn/learn_playback.dart';
 import 'package:morsecq/ui/learn/mistakes/mistake_notebook_screen.dart';
 
+import 'support/app_walk.dart' show dismissKeyboard, typeInto;
 import 'support/native_advanced_playback.dart';
 import 'support/scene_walk.dart';
 import 'support/shot_harness.dart';
@@ -34,9 +35,15 @@ Future<void> submitWrongWord(WidgetTester tester) async {
   final submit = find.byKey(const ValueKey('comprehension-submit'));
   expect(tester.widget<FilledButton>(submit).onPressed, isNull);
   final answer = find.byKey(const ValueKey('comprehension-answer-answer'));
-  await tester.ensureVisible(answer);
-  await tester.enterText(answer, 'WRONG');
-  await tester.pump();
+  await typeInto(tester, answer, 'WRONG');
+  await dismissKeyboard(tester);
+  // The footer moves between the scrollable form and the bottom bar as the
+  // native keyboard changes the viewport. Tap it after the keyboard closes.
+  await waitUntil(
+    tester,
+    () => tester.view.viewInsets.bottom == 0,
+    'the keyboard closed before tapping the submit button',
+  );
   expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
   await tapHittable(tester, submit, 'check the submitted word');
 }
