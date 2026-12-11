@@ -74,7 +74,7 @@ class CaptureImportTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.source = self.root / "source"
         self.output = self.root / "output"
-        scenes = self.scenes = ("learn_home", "stats", "training_settings", "receive_drill", "send_practice", "first_lesson", "receive_summary", "guided_send", "reference", "translator", "listen", "me")
+        scenes = self.scenes = ("learn_home", "stats", "training_settings", "receive_drill", "send_practice", "send_practice_decoded", "first_lesson", "receive_summary", "guided_send", "guided_send_decoded", "reference", "translator", "listen", "listen_decoded", "me")
         # Synthetic private fixtures keep import-boundary tests independent
         # of real product captures and unavailable platform hosts.
         for locale in ("en", "zh"):
@@ -198,12 +198,15 @@ class CaptureImportTest(unittest.TestCase):
         result = self.run_import()
         self.assertEqual(snapshot(self.output), before)
         self.assertEqual(snapshot(self.source), before)
-        self.assertEqual(len(before), 24)
+        self.assertEqual(len(before), len(self.scenes) * 2)
         self.assertIn("from completed CI capture", result.stdout)
 
-    def test_each_pedagogy_scene_is_required_before_publication(self):
+    def test_learning_and_decoded_scenes_are_required_before_publication(self):
         before = self.protect_destination()
-        for scene in ("first_lesson", "receive_summary", "guided_send"):
+        for scene in (
+            "first_lesson", "receive_summary", "guided_send",
+            "send_practice_decoded", "guided_send_decoded", "listen_decoded",
+        ):
             frame = self.source / "macos/en" / f"{scene}.png"
             content = frame.read_bytes()
             frame.unlink()
@@ -380,7 +383,7 @@ exec /bin/mv "$@"
         before = snapshot(self.source), snapshot(self.output)
         self.run_import(expected=64)
         self.assertEqual((snapshot(self.source), snapshot(self.output)), before)
-        self.assertEqual(len(list(seed.glob("*.png"))), 12)
+        self.assertEqual(len(list(seed.glob("*.png"))), len(self.scenes))
 
     def test_source_platform_symlink_is_rejected(self):
         linked = self.root / "linked-platform"
@@ -404,7 +407,7 @@ exec /bin/mv "$@"
     def test_partial_locale_can_publish_only_to_explicit_output(self):
         before = snapshot(self.source)
         self.run_import(extra=("--locales", "en"))
-        self.assertEqual(len(list(self.output.rglob("*.png"))), 12)
+        self.assertEqual(len(list(self.output.rglob("*.png"))), len(self.scenes))
         self.assertFalse((self.output / "macos/zh").exists())
         self.assertEqual(snapshot(self.source), before)
 

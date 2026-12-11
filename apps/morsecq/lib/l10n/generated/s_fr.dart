@@ -949,7 +949,7 @@ class SFr extends S {
   String get referenceNoResults => 'Aucun résultat pour votre recherche.';
 
   @override
-  String get referenceSectionAlphabet => 'Alphabet';
+  String get referenceSectionAlphabet => 'Lettres et chiffres';
 
   @override
   String get referenceSectionPunctuation => 'Ponctuation';
@@ -1135,7 +1135,7 @@ class SFr extends S {
   String get statsCharsTitle => 'Caractères';
 
   @override
-  String get statsCharsSubtitle => 'Ordre Koch. Touchez un caractère pour voir les détails.';
+  String get statsCharsSubtitle => 'Ordre de Koch. Le petit nombre indique les tentatives. Touchez un caractère pour en savoir plus.';
 
   @override
   String get statsCharsNotStarted => 'Pas encore travaillé';
@@ -2715,7 +2715,12 @@ class SFr extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '$introduced introduits · $mastered maîtrisés';
+    return '$introduced introduits · $mastered maîtrisés à la vitesse actuelle';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '$introduced introduits · $mastered maîtrisés sur tout l’historique';
   }
 
   @override
@@ -2905,16 +2910,16 @@ class SFr extends S {
   }
 
   @override
-  String get firstLessonHearTitle => 'Vous l’entendez ?';
+  String get firstLessonHearTitle => 'Percevez-vous le signal ?';
 
   @override
-  String get firstLessonHearBody => 'Touchez Lire. Vous devriez entendre une courte suite de bips (ou voir un flash / sentir une vibration si activés).';
+  String get firstLessonHearBody => 'Appuyez sur Lecture. Selon les options activées, écoutez le son, observez le flash ou sentez la vibration.';
 
   @override
-  String get firstLessonHeard => 'Je l’ai entendu';
+  String get firstLessonHeard => 'J’ai perçu le signal';
 
   @override
-  String get firstLessonNotHeard => 'Je n’ai rien entendu';
+  String get firstLessonNotHeard => 'Aucun signal perçu';
 
   @override
   String get firstLessonNoSoundTitle => 'Pas de son ?';
@@ -3036,7 +3041,7 @@ class SFr extends S {
   String get learnPresetStandard => 'Standard 20 / 8';
 
   @override
-  String get learnPresetHelp => 'Les caractères sonnent à 20 WPM dans les deux ; le rythme débutant laisse des pauses plus longues (6 WPM effectifs).';
+  String get learnPresetHelp => 'Les deux préréglages émettent les caractères à 20 mots/min. Les pauses donnent une vitesse effective de 6 mots/min en mode débutant et de 8 en mode standard.';
 
   @override
   String get learnPlanStepIntro => 'Première leçon';
@@ -3923,4 +3928,16 @@ class SFr extends S {
 
   @override
   String get localWriteRetry => 'Impossible d’enregistrer vos modifications. Vérifiez le stockage local et réessayez.';
+
+  @override
+  String get statsChooseSession => 'Choisir une séance';
+
+  @override
+  String get statsChooseDate => 'Choisir une date';
+
+  @override
+  String get statsChoosePair => 'Choisir une paire de caractères';
+
+  @override
+  String get keysChangeBindings => 'Modifier les raccourcis clavier';
 }

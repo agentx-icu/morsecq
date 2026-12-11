@@ -1239,7 +1239,7 @@
   "@referenceNoResults": {
     "description": "Reference tab: empty state when the search matches nothing"
   },
-  "referenceSectionAlphabet": "Alphabet",
+  "referenceSectionAlphabet": "Letters & numbers",
   "@referenceSectionAlphabet": {
     "description": "Reference section tab: letters and digits"
   },
@@ -1487,7 +1487,7 @@
   "@statsCharsTitle": {
     "description": "Statistics: title of the per-character grid"
   },
-  "statsCharsSubtitle": "Koch order. Tap a character for detail.",
+  "statsCharsSubtitle": "Koch order. The small number counts attempts. Tap a character for details.",
   "@statsCharsSubtitle": {
     "description": "Statistics, character grid: subtitle"
   },
@@ -3884,9 +3884,21 @@
   "@learnReplayFirstLesson": {
     "description": "Learn home: button that reopens the first lesson after it was done"
   },
-  "learnCharsIntroducedMastered": "{introduced} introduced · {mastered} mastered",
+  "learnCharsIntroducedMastered": "{introduced} introduced · {mastered} mastered at current speed",
   "@learnCharsIntroducedMastered": {
-    "description": "Lesson card: how many symbols were introduced and how many are mastered",
+    "description": "Lesson card: introduced symbols and mastery based on recent independent practice at the current speed",
+    "placeholders": {
+      "introduced": {
+        "type": "int"
+      },
+      "mastered": {
+        "type": "int"
+      }
+    }
+  },
+  "statsCharsIntroducedMastered": "{introduced} introduced · {mastered} mastered historically",
+  "@statsCharsIntroducedMastered": {
+    "description": "Statistics lesson tile: introduced symbols and mastery based on cumulative practice history",
     "placeholders": {
       "introduced": {
         "type": "int"
@@ -4193,19 +4205,19 @@
       }
     }
   },
-  "firstLessonHearTitle": "Can you hear it?",
+  "firstLessonHearTitle": "Can you sense the signal?",
   "@firstLessonHearTitle": {
     "description": "First lesson step 1 title: audibility check"
   },
-  "firstLessonHearBody": "Tap Play. You should hear a short pattern of beeps (or see a flash / feel a vibration if those are on).",
+  "firstLessonHearBody": "Tap Play. Look, listen or feel for the signal using the feedback enabled on your device.",
   "@firstLessonHearBody": {
     "description": "First lesson step 1 body"
   },
-  "firstLessonHeard": "I heard it",
+  "firstLessonHeard": "I sensed the signal",
   "@firstLessonHeard": {
     "description": "First lesson: confirm the sound was perceived"
   },
-  "firstLessonNotHeard": "I heard nothing",
+  "firstLessonNotHeard": "No signal",
   "@firstLessonNotHeard": {
     "description": "First lesson: the sound was not perceived"
   },
@@ -4396,7 +4408,7 @@
   "@learnPresetStandard": {
     "description": "Training settings preset: 20 WPM characters, 8 WPM effective"
   },
-  "learnPresetHelp": "Characters sound at 20 WPM in both; the beginner pace leaves longer pauses between them (6 WPM effective).",
+  "learnPresetHelp": "Both presets send characters at 20 WPM. Longer pauses give an effective speed of 6 WPM for Beginner or 8 WPM for Standard.",
   "@learnPresetHelp": {
     "description": "Training settings: what the two presets mean"
   },
@@ -5621,5 +5633,13 @@
   "localWriteRetry": "Couldn't save your changes. Check local storage and try again.",
   "@localWriteRetry": {
     "description": "Recoverable local storage write failure in a plan, draft or app exit"
-  }
+  },
+  "statsChooseSession": "Choose a session",
+  "@statsChooseSession": {"description": "Prompt to select a training session for details in the accuracy chart"},
+  "statsChooseDate": "Choose a date",
+  "@statsChooseDate": {"description": "Prompt to select a practice date for calendar details"},
+  "statsChoosePair": "Choose a character pair",
+  "@statsChoosePair": {"description": "Prompt to select a sent and answered character pair in the confusion matrix"},
+  "keysChangeBindings": "Change key bindings",
+  "@keysChangeBindings": {"description": "Open key profile settings from the desktop paddle hint"}
 }

@@ -1571,7 +1571,7 @@ abstract class S {
   /// Reference section tab: letters and digits
   ///
   /// In en, this message translates to:
-  /// **'Alphabet'**
+  /// **'Letters & numbers'**
   String get referenceSectionAlphabet;
 
   /// Reference section tab: punctuation marks
@@ -1943,7 +1943,7 @@ abstract class S {
   /// Statistics, character grid: subtitle
   ///
   /// In en, this message translates to:
-  /// **'Koch order. Tap a character for detail.'**
+  /// **'Koch order. The small number counts attempts. Tap a character for details.'**
   String get statsCharsSubtitle;
 
   /// Statistics, character grid / detail: a character never practised
@@ -4670,11 +4670,17 @@ abstract class S {
   /// **'Replay the first lesson'**
   String get learnReplayFirstLesson;
 
-  /// Lesson card: how many symbols were introduced and how many are mastered
+  /// Lesson card: introduced symbols and mastery based on recent independent practice at the current speed
   ///
   /// In en, this message translates to:
-  /// **'{introduced} introduced · {mastered} mastered'**
+  /// **'{introduced} introduced · {mastered} mastered at current speed'**
   String learnCharsIntroducedMastered(int introduced, int mastered);
+
+  /// Statistics lesson tile: introduced symbols and mastery based on cumulative practice history
+  ///
+  /// In en, this message translates to:
+  /// **'{introduced} introduced · {mastered} mastered historically'**
+  String statsCharsIntroducedMastered(int introduced, int mastered);
 
   /// Lesson card legend: the symbol this lesson introduces
   ///
@@ -4979,25 +4985,25 @@ abstract class S {
   /// First lesson step 1 title: audibility check
   ///
   /// In en, this message translates to:
-  /// **'Can you hear it?'**
+  /// **'Can you sense the signal?'**
   String get firstLessonHearTitle;
 
   /// First lesson step 1 body
   ///
   /// In en, this message translates to:
-  /// **'Tap Play. You should hear a short pattern of beeps (or see a flash / feel a vibration if those are on).'**
+  /// **'Tap Play. Look, listen or feel for the signal using the feedback enabled on your device.'**
   String get firstLessonHearBody;
 
   /// First lesson: confirm the sound was perceived
   ///
   /// In en, this message translates to:
-  /// **'I heard it'**
+  /// **'I sensed the signal'**
   String get firstLessonHeard;
 
   /// First lesson: the sound was not perceived
   ///
   /// In en, this message translates to:
-  /// **'I heard nothing'**
+  /// **'No signal'**
   String get firstLessonNotHeard;
 
   /// First lesson: recovery card title when nothing was heard
@@ -5213,7 +5219,7 @@ abstract class S {
   /// Training settings: what the two presets mean
   ///
   /// In en, this message translates to:
-  /// **'Characters sound at 20 WPM in both; the beginner pace leaves longer pauses between them (6 WPM effective).'**
+  /// **'Both presets send characters at 20 WPM. Longer pauses give an effective speed of 6 WPM for Beginner or 8 WPM for Standard.'**
   String get learnPresetHelp;
 
   /// Daily plan step title: the first lesson
@@ -6859,6 +6865,30 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Couldn\'t save your changes. Check local storage and try again.'**
   String get localWriteRetry;
+
+  /// Prompt to select a training session for details in the accuracy chart
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a session'**
+  String get statsChooseSession;
+
+  /// Prompt to select a practice date for calendar details
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get statsChooseDate;
+
+  /// Prompt to select a sent and answered character pair in the confusion matrix
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a character pair'**
+  String get statsChoosePair;
+
+  /// Open key profile settings from the desktop paddle hint
+  ///
+  /// In en, this message translates to:
+  /// **'Change key bindings'**
+  String get keysChangeBindings;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

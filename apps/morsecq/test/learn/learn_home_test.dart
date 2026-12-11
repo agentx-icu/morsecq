@@ -56,7 +56,10 @@ void main() {
       await _pumpHome(tester, size: const Size(390, 844), progress: progress);
 
       expect(find.text(en.learnLessonOf(3, 42)), findsOneWidget);
-      expect(find.text(en.learnCharsIntroducedMastered(4, 0)), findsOneWidget);
+      expect(
+        find.text('4 introduced · 0 mastered at current speed'),
+        findsOneWidget,
+      );
       for (final c in <String>['K', 'M', 'R', 'S']) {
         expect(
           find.descendant(

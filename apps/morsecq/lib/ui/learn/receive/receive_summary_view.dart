@@ -56,6 +56,11 @@ class ReceiveSummaryView extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 12),
+        Text(
+          s.statsReceiveAccuracy,
+          style: theme.textTheme.labelLarge,
+          textAlign: TextAlign.center,
+        ),
         // The strict figure is what the Koch unlock rule uses, so the number
         // shown always agrees with the verdict colour.
         Text(

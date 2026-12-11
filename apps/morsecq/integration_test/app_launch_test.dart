@@ -28,7 +28,9 @@ void main() {
       PathProviderPlatform.instance = original;
       await scratch.delete(recursive: true);
     });
-    await app.main();
+    await app.launchMorseCq(
+      onDesktopInstance: (instance) => addTearDown(instance.close),
+    );
     final learn = find.byType(LearnHome);
     await waitFor(
       tester,

@@ -1117,7 +1117,7 @@ class SZh extends S {
   String get statsCharsTitle => '字符';
 
   @override
-  String get statsCharsSubtitle => '按 Koch 顺序。点按字符查看详情。';
+  String get statsCharsSubtitle => '按 Koch 顺序排列。角标是尝试次数，点按字符可查看详情。';
 
   @override
   String get statsCharsNotStarted => '尚未练习';
@@ -2693,7 +2693,12 @@ class SZh extends S {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '已引入 $introduced 个 · 已掌握 $mastered 个';
+    return '已引入 $introduced 个 · 当前速度已掌握 $mastered 个';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '已引入 $introduced 个 · 历史累计掌握 $mastered 个';
   }
 
   @override
@@ -2882,16 +2887,16 @@ class SZh extends S {
   }
 
   @override
-  String get firstLessonHearTitle => '能听到吗？';
+  String get firstLessonHearTitle => '能感知到信号吗？';
 
   @override
-  String get firstLessonHearBody => '点按播放。你应该能听到一小段哔哔声（如果开启了闪屏或振动，也会看到或感觉到）。';
+  String get firstLessonHearBody => '点按播放。根据设备上已开启的反馈，留意声音、闪光或振动。';
 
   @override
-  String get firstLessonHeard => '听到了';
+  String get firstLessonHeard => '已感知到信号';
 
   @override
-  String get firstLessonNotHeard => '什么都没听到';
+  String get firstLessonNotHeard => '没有感知到信号';
 
   @override
   String get firstLessonNoSoundTitle => '没有声音？';
@@ -3013,7 +3018,7 @@ class SZh extends S {
   String get learnPresetStandard => '标准 20 / 8';
 
   @override
-  String get learnPresetHelp => '两种节奏的字符都按 20 WPM 发出；入门节奏在字符之间留更长的停顿（有效速度 6 WPM）。';
+  String get learnPresetHelp => '两种预设的字符速度都是 20 WPM。字符间的停顿不同，入门的有效速度为 6 WPM，标准为 8 WPM。';
 
   @override
   String get learnPlanStepIntro => '第一课';
@@ -3900,6 +3905,18 @@ class SZh extends S {
 
   @override
   String get localWriteRetry => '无法保存更改。请检查本地存储后重试。';
+
+  @override
+  String get statsChooseSession => '选择一次练习';
+
+  @override
+  String get statsChooseDate => '选择日期';
+
+  @override
+  String get statsChoosePair => '选择一对字符';
+
+  @override
+  String get keysChangeBindings => '更改按键绑定';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -5015,7 +5032,7 @@ class SZhHant extends SZh {
   String get statsCharsTitle => '字元';
 
   @override
-  String get statsCharsSubtitle => '按 Koch 順序。點按字元查看詳情。';
+  String get statsCharsSubtitle => '依 Koch 順序排列。角標是嘗試次數，點按字元可查看詳情。';
 
   @override
   String get statsCharsNotStarted => '尚未練習';
@@ -6591,7 +6608,12 @@ class SZhHant extends SZh {
 
   @override
   String learnCharsIntroducedMastered(int introduced, int mastered) {
-    return '已引入 $introduced 個 · 已掌握 $mastered 個';
+    return '已引入 $introduced 個 · 目前速度已掌握 $mastered 個';
+  }
+
+  @override
+  String statsCharsIntroducedMastered(int introduced, int mastered) {
+    return '已引入 $introduced 個 · 歷史累計掌握 $mastered 個';
   }
 
   @override
@@ -6780,16 +6802,16 @@ class SZhHant extends SZh {
   }
 
   @override
-  String get firstLessonHearTitle => '能聽到嗎？';
+  String get firstLessonHearTitle => '能感受到訊號嗎？';
 
   @override
-  String get firstLessonHearBody => '點按播放。你應該能聽到一小段嗶嗶聲（如果開啟了閃屏或震動，也會看到或感覺到）。';
+  String get firstLessonHearBody => '點按播放。依裝置上已開啟的回饋，留意聲音、閃光或震動。';
 
   @override
-  String get firstLessonHeard => '聽到了';
+  String get firstLessonHeard => '已感受到訊號';
 
   @override
-  String get firstLessonNotHeard => '什麼都沒聽到';
+  String get firstLessonNotHeard => '沒有感受到訊號';
 
   @override
   String get firstLessonNoSoundTitle => '沒有聲音？';
@@ -6911,7 +6933,7 @@ class SZhHant extends SZh {
   String get learnPresetStandard => '標準 20 / 8';
 
   @override
-  String get learnPresetHelp => '兩種節奏的字元都按 20 WPM 發出；入門節奏在字元之間留更長的停頓（有效速度 6 WPM）。';
+  String get learnPresetHelp => '兩種預設的字元速度都是 20 WPM。字元間的停頓不同，入門的有效速度為 6 WPM，標準為 8 WPM。';
 
   @override
   String get learnPlanStepIntro => '第一課';
@@ -7798,4 +7820,16 @@ class SZhHant extends SZh {
 
   @override
   String get localWriteRetry => '無法儲存變更。請檢查本機儲存空間後再試一次。';
+
+  @override
+  String get statsChooseSession => '選擇一次練習';
+
+  @override
+  String get statsChooseDate => '選擇日期';
+
+  @override
+  String get statsChoosePair => '選擇一對字元';
+
+  @override
+  String get keysChangeBindings => '變更按鍵綁定';
 }

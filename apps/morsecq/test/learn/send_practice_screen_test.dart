@@ -80,8 +80,13 @@ void main() {
         await tester.pump();
       }
 
+      expect(find.text(en.keysTestWaiting), findsOneWidget);
+      expect(find.text(en.learnPendingPattern('-')), findsNothing);
+
       // K = dah dit dah at PARIS spacing.
       await mark(_dit * 3);
+      expect(find.text(en.keysTestWaiting), findsNothing);
+      expect(find.text(en.learnPendingPattern('-')), findsOneWidget);
       await _advance(tester, clock, _dit);
       await mark(_dit);
       await _advance(tester, clock, _dit);

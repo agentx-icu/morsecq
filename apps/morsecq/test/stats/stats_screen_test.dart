@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:morse_trainer/morse_trainer.dart';
 import 'package:morsecq/ui/stats/accuracy_trend_chart.dart';
@@ -39,6 +40,39 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('narrow overview cards show their full metric label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      l10nApp(
+        home: Center(
+          child: SizedBox(
+            width: 135,
+            child: StatTile(
+              label: en.statsTilePractice,
+              value: '19m',
+              icon: Icons.timer_outlined,
+            ),
+          ),
+        ),
+      ),
+    );
+    final text = find.descendant(
+      of: find.text(en.statsTilePractice),
+      matching: find.byType(RichText),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(text);
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(
+        baseOffset: en.statsTilePractice.length - 1,
+        extentOffset: en.statsTilePractice.length,
+      ),
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(boxes, hasLength(1));
+    expect(boxes.single.bottom, lessThanOrEqualTo(paragraph.size.height + 1));
+  });
+
   for (final use24Hour in [false, true]) {
     testWidgets('trend tooltip honors system 24-hour override=$use24Hour', (
       tester,
@@ -139,7 +173,10 @@ void main() {
       );
       expect(find.text(en.statsTileLesson), findsOneWidget);
       expect(find.text(en.statsLessonOf(3, 42)), findsOneWidget);
-      expect(find.text(en.learnCharsIntroducedMastered(4, 0)), findsOneWidget);
+      expect(
+        find.text('4 introduced · 0 mastered historically'),
+        findsOneWidget,
+      );
       expect(find.text(formatPercent(en, 34 / 36)), findsOneWidget);
       expect(
         find.text(formatPracticeDuration(en, const Duration(minutes: 6))),
@@ -271,6 +308,8 @@ void main() {
       final paint = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is HeatmapPainter,
       );
+      await tester.ensureVisible(paint);
+      await tester.pumpAndSettle();
       final rect = tester.getRect(paint);
       const cell = ConfusionHeatmap.kCell;
       await tester.tapAt(rect.topLeft + const Offset(cell * 1.5, cell * 1.5));

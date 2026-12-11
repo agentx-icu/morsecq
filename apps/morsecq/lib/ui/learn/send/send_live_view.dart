@@ -125,7 +125,9 @@ class _Body extends StatelessWidget {
             children: <Widget>[
               Flexible(
                 child: Text(
-                  s.learnPendingPattern(pending.isEmpty ? '-' : pending),
+                  pending.isEmpty
+                      ? s.keysTestWaiting
+                      : s.learnPendingPattern(pending),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                     fontFamily: 'monospace',

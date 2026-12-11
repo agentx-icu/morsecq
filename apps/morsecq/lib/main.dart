@@ -31,23 +31,25 @@ import 'ui/shell/app_shell.dart';
 import 'ui/theme.dart';
 import 'training/local_learning_store.dart';
 
-Future<void> main() async {
+Future<void> main() => launchMorseCq();
+
+/// [onDesktopInstance] hands the process owner to callers that shut down the
+/// installation without exiting the process.
+Future<void> launchMorseCq({
+  ValueChanged<DesktopInstance>? onDesktopInstance,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   LocalDiagnostics.installErrorHandlers();
 
   if (isDesktopTarget(defaultTargetPlatform)) {
+    Future<MorsecqApp?> open() => _openDesktopApp(onDesktopInstance);
     try {
-      final app = await _openDesktopApp();
+      final app = await open();
       if (app == null) exit(0);
       runApp(app);
     } on Object catch (error, stack) {
       LocalDiagnostics.capture(DiagnosticContext.desktopRead, error, stack);
-      runApp(
-        DesktopStartupRecovery(
-          open: _openDesktopApp,
-          onSecondary: () => exit(0),
-        ),
-      );
+      runApp(DesktopStartupRecovery(open: open, onSecondary: () => exit(0)));
     }
     return;
   }
@@ -72,7 +74,9 @@ Future<void> main() async {
   );
 }
 
-Future<MorsecqApp?> _openDesktopApp() async {
+Future<MorsecqApp?> _openDesktopApp(
+  ValueChanged<DesktopInstance>? onDesktopInstance,
+) async {
   // Use the same directory for the instance lock and every persistent store.
   final root = await getMorseCqApplicationSupportDirectory();
   final instance = await DesktopInstance.acquire(root);
@@ -92,6 +96,7 @@ Future<MorsecqApp?> _openDesktopApp() async {
     );
     instance.onActivate = desktopShell.showWindow;
     await LocalDiagnostics.initialize(supportDirectory: root);
+    onDesktopInstance?.call(instance);
     return MorsecqApp(
       localeStore: settings,
       desktopShell: desktopShell,

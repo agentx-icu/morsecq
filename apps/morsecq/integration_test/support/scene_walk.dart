@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:morse_core/morse_core.dart';
+import 'package:morse_dsp/testing.dart';
 import 'package:morse_io/morse_io.dart';
 import 'package:morse_session/morse_session.dart';
 import 'package:morsecq/l10n/generated/s.dart';
@@ -18,6 +19,7 @@ import 'package:morsecq/ui/reference/text_to_morse_view.dart';
 import 'package:morsecq/ui/reference/translator_screen.dart';
 import 'package:morsecq/ui/shell/app_shell.dart';
 import 'package:morsecq/ui/stats/stats_screen.dart';
+import '../../test/listen/fake_pcm_source.dart';
 import 'shot_harness.dart';
 import 'pedagogy_walk.dart';
 
@@ -27,12 +29,15 @@ const kScenes = [
   'training_settings',
   'receive_drill',
   'send_practice',
+  'send_practice_decoded',
   'first_lesson',
   'receive_summary',
   'guided_send',
+  'guided_send_decoded',
   'reference',
   'translator',
   'listen',
+  'listen_decoded',
   'me',
 ];
 const kOfflineScenes = kScenes;
@@ -143,6 +148,9 @@ Future<void> walkLearn(
   await settle(tester, extra: const Duration(milliseconds: 400));
   expectScreen(SendPracticeScreen);
   await shots.capture(tester, locale, 'send_practice');
+  await tapText(tester, s.learnKeyerStraight);
+  await keyTarget(tester);
+  await shots.capture(tester, locale, 'send_practice_decoded');
   await popIfCan(tester);
   await capturePedagogy(tester, shots, locale);
 }
@@ -176,6 +184,24 @@ Future<void> walkReference(
   await tapTooltip(tester, s.listenTitle);
   expectScreen(ListenScreen);
   await shots.capture(tester, locale, 'listen');
+  await popIfCan(tester);
+  final source = FakePcmSource();
+  final nav = Navigator.of(tester.element(find.byType(ReferencePage)));
+  unawaited(nav.push(ListenScreen.route(source: source)));
+  await settle(tester);
+  await tapText(tester, s.listenStart);
+  expect(source.isStreaming, isTrue);
+  final pcm = SyntheticMorse(snrDb: 20).renderText('CQ', wpm: 20);
+  for (final chunk in SyntheticMorse.toByteChunks(pcm, 960)) {
+    source.push(chunk);
+  }
+  await settle(tester);
+  final transcript = tester.widget<SelectableText>(
+    find.byKey(ListenScreen.decodedTextKey),
+  );
+  expect(transcript.data?.trim(), 'CQ');
+  expect(find.text(s.listenToneLocked).hitTestable(), findsOneWidget);
+  await shots.capture(tester, locale, 'listen_decoded');
   await popIfCan(tester);
 }
 

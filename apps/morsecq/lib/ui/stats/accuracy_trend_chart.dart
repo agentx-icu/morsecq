@@ -148,7 +148,7 @@ class _AccuracyTrendChartState extends State<AccuracyTrendChart> {
           const SizedBox(height: 8),
           StatsDetailsPicker(
             key: ObjectKey(widget.snapshot),
-            label: s.statsTrendTitle,
+            label: s.statsChooseSession,
             options: [
               for (final point in points)
                 '${s.statsTooltipSession(point.index, points.length)} / '

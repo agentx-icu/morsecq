@@ -130,6 +130,7 @@ class OfflineMePage extends StatelessWidget {
             leading: const Icon(Icons.tune),
             title: Text(s.accountTrainingDefaults),
             subtitle: Text(s.accountTrainingDefaultsSubtitle),
+            trailing: const Icon(Icons.chevron_right),
             onTap: () =>
                 Navigator.of(context).pushNamed(kTrainingSettingsRoute),
           ),

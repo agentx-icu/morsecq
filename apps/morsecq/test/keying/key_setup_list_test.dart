@@ -11,6 +11,7 @@ import 'package:morsecq/training/local_learning_store.dart';
 import 'package:morsecq/training/training_controller.dart';
 import 'package:morsecq/training/training_controller_host.dart';
 import 'package:morsecq/ui/keying/key_setup_page.dart';
+import 'package:morsecq/ui/learn/send/keyer_legend.dart';
 import 'package:provider/provider.dart';
 
 import '../learn/helpers/l10n.dart';
@@ -62,6 +63,21 @@ void _size(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets(
+    'the Mac paddle hint opens the key binding settings',
+    (tester) async {
+      _size(tester);
+      final scope = await _Scope.create();
+      await tester.pumpWidget(
+        scope.wrap(const Scaffold(body: KeyerLegend(mode: KeyerMode.iambicB))),
+      );
+      await tester.tap(find.widgetWithText(TextButton, en.keysChangeBindings));
+      await tester.pumpAndSettle();
+      expect(find.byType(KeySetupPage), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets('the built-in profile can be tested without creating a profile', (
     tester,
   ) async {

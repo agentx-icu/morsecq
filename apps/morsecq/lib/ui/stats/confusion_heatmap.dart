@@ -109,7 +109,7 @@ class _ConfusionHeatmapState extends State<ConfusionHeatmap> {
           const SizedBox(height: 8),
           StatsDetailsPicker(
             key: ObjectKey(widget.snapshot),
-            label: s.statsHeatmapTitle,
+            label: s.statsChoosePair,
             options: [
               for (final target in targets)
                 for (final answer in answers)

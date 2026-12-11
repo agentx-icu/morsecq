@@ -14,6 +14,7 @@ import 'package:morsecq/ui/learn/onboarding/first_lesson_trial_view.dart';
 import 'package:morsecq/ui/learn/receive/answer_keypad.dart';
 import 'package:morsecq/ui/learn/receive/receive_drill_screen.dart';
 import 'package:morsecq/ui/learn/receive/receive_summary_view.dart';
+import 'package:morsecq/ui/learn/send/send_guide_card.dart';
 import 'package:morsecq/ui/learn/send/send_practice_body.dart';
 import 'package:morsecq/ui/learn/send/send_practice_screen.dart';
 import 'package:morse_io/morse_io.dart';
@@ -98,6 +99,17 @@ Future<void> completeReceive(WidgetTester tester, {bool perfect = true}) async {
 Future<void> keyGuidedK(WidgetTester tester) async {
   await tapKey(tester, 'send-guide-hear');
   await settle(tester, extra: const Duration(seconds: 1));
+  await keyTarget(tester);
+  final s = S.of(tester.element(find.byType(SendPracticeScreen)));
+  await tapText(tester, s.learnDone);
+  await waitForNative(
+    tester,
+    find.byKey(const ValueKey('send-guide-result')),
+    'saved send guide result',
+  );
+}
+
+Future<void> keyTarget(WidgetTester tester) async {
   final key = find.byType(StraightKeyButton);
   expect(key, findsOneWidget);
   await tester.ensureVisible(key);
@@ -105,7 +117,8 @@ Future<void> keyGuidedK(WidgetTester tester) async {
   final practice = tester.widget<SendPracticeBody>(
     find.byType(SendPracticeBody),
   );
-  final dit = practice.session.nominalTiming.dit;
+  final target = practice.session.target;
+  final timing = MorseTiming(wpm: practice.session.nominalTiming.wpm);
   final binding = tester.binding;
   final policy = binding is LiveTestWidgetsFlutterBinding
       ? binding.framePolicy
@@ -117,11 +130,14 @@ Future<void> keyGuidedK(WidgetTester tester) async {
     binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
   }
   try {
-    for (final mark in [dit * 3, dit, dit * 3]) {
+    for (final element in MorseEncoder.encode(target, timing)) {
+      if (!element.on) {
+        await Future<void>.delayed(element.duration);
+        continue;
+      }
       final gesture = await tester.startGesture(tester.getCenter(key));
-      await Future<void>.delayed(mark);
+      await Future<void>.delayed(element.duration);
       await gesture.up();
-      await Future<void>.delayed(dit);
     }
   } finally {
     if (binding is LiveTestWidgetsFlutterBinding && policy != null) {
@@ -129,14 +145,12 @@ Future<void> keyGuidedK(WidgetTester tester) async {
     }
   }
   await settle(tester, extra: const Duration(milliseconds: 300));
-  expect(practice.session.decodedText.trim(), 'K');
+  expect(practice.session.decodedText.trim(), target);
   final s = S.of(tester.element(find.byType(SendPracticeScreen)));
-  await tapText(tester, s.learnDone);
-  await waitForNative(
-    tester,
-    find.byKey(const ValueKey('send-guide-result')),
-    'saved send guide result',
-  );
+  final transcript = find.text(s.learnDecoded);
+  await tester.ensureVisible(transcript);
+  await tester.pump();
+  expect(transcript.hitTestable(), findsOneWidget);
 }
 
 /// Extra gallery routes are pushed from the real seeded home; no live data.
@@ -188,7 +202,20 @@ Future<void> capturePedagogy(
     ),
   );
   await settle(tester);
-  expect(find.byKey(const ValueKey('send-guide-hear')), findsOneWidget);
+  final s = S.of(tester.element(find.byType(SendPracticeScreen)));
+  final guide = find.byType(SendGuideCard);
+  final demo = find.byKey(const ValueKey('send-guide-hear'));
+  expect(guide.hitTestable(), findsOneWidget);
+  expect(demo.hitTestable(), findsOneWidget);
+  final stage = tester.widget<SendGuideCard>(guide).stage;
+  expect(
+    find
+        .text(s.sendGuideStep(stage.index + 1, GuidedSendStage.values.length))
+        .hitTestable(),
+    findsOneWidget,
+  );
+  expect(find.text(s.sendGuideHear).hitTestable(), findsOneWidget);
+  await shots.capture(tester, locale, 'guided_send');
   await tapKey(tester, 'send-guide-hear');
   await settle(tester, extra: const Duration(seconds: 1));
   expect(
@@ -197,7 +224,8 @@ Future<void> capturePedagogy(
     isTrue,
     reason: 'completed model exposes a real keying control',
   );
-  await shots.capture(tester, locale, 'guided_send');
+  await keyTarget(tester);
+  await shots.capture(tester, locale, 'guided_send_decoded');
   await popIfCan(tester);
 }
 
